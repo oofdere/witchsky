@@ -16,7 +16,7 @@ import Animated, {
 import {scheduleOnRN} from 'react-native-worklets'
 
 import {useHaptics} from '#/lib/haptics'
-import {atoms as a} from '#/alf'
+import {atoms as a, web} from '#/alf'
 import {IS_WEB_TOUCH_DEVICE} from '#/env'
 import {type GestureActions} from './GestureActionView.shared'
 
@@ -292,7 +292,10 @@ function SwipeableView({children, actions}: Props) {
 
   return (
     <GestureDetector gesture={panGesture} touchAction="pan-y">
-      <View onLayout={evt => containerWidth.set(evt.nativeEvent.layout.width)}>
+      <View
+        onLayout={evt => containerWidth.set(evt.nativeEvent.layout.width)}
+        // The column can be narrower than the window.
+        style={web({overflowX: 'clip'})}>
         <Animated.View style={[a.absolute, a.inset_0, animatedBackgroundStyle]}>
           <View
             style={{

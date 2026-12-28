@@ -6,12 +6,15 @@ const SLOP = 10
 const FLING_VELOCITY = 0.2
 const VELOCITY_WINDOW = 100
 
+/** The column a page is shown in, and what moves within it. */
+type Slide = {column: HTMLElement; content: HTMLElement; width: number}
 type Part = {
   offset: number
   page: HTMLElement
   css: string
-  slides: HTMLElement[]
+  slides: Slide[]
 }
+type Sample = {x: number; time: number}
 type Drag = {from: number; width: number; dx: number; parts: Part[]}
 
 /**
@@ -45,7 +48,6 @@ export function useSwipeBetweenPages({
   onPullPastFirst: () => void
 }) {
   const start = useEffectEvent((pages: HTMLElement): Drag => {
-    const width = pages.clientWidth
     const scrollY = window.scrollY
     const parts: Part[] = []
     for (const offset of [0, -1, 1]) {
@@ -65,8 +67,11 @@ export function useSwipeBetweenPages({
       }
       parts.push({offset, page, css, slides: getSlides(page)})
     }
-    pages.style.overflowX = 'clip'
+    for (const {column} of parts.flatMap(part => part.slides)) {
+      column.style.overflowX = 'clip'
+    }
     onStart()
+    const width = parts[0].slides[0]?.width ?? pages.clientWidth
     return {from: selectedPage, width, dx: 0, parts}
   })
   const progress = useEffectEvent(onProgress)
@@ -79,19 +84,20 @@ export function useSwipeBetweenPages({
     if (!pages) return
 
     let finger: {id: number; x: number; y: number} | undefined
-    let samples: {x: number; time: number}[] = []
+    let touched: Sample = {x: 0, time: 0}
+    let samples: Sample[] = []
     let drag: Drag | undefined
     let finishSettling: (() => void) | undefined
 
     const clear = () => {
       for (const {page, css, slides} of drag?.parts ?? []) {
-        for (const slide of slides) {
-          slide.style.translate = ''
-          slide.style.transition = ''
+        for (const {column, content} of slides) {
+          column.style.overflowX = ''
+          content.style.translate = ''
+          content.style.transition = ''
         }
         page.style.cssText = css
       }
-      pages.style.overflowX = ''
       drag = undefined
     }
 
@@ -101,7 +107,8 @@ export function useSwipeBetweenPages({
       if (e.pointerType !== 'touch' || !e.isPrimary) return
       if (scrollsSideways(e.target as HTMLElement, pages)) return
       finger = {id: e.pointerId, x: e.clientX, y: e.clientY}
-      samples = [{x: e.clientX, time: e.timeStamp}]
+      touched = {x: e.clientX, time: e.timeStamp}
+      samples = [touched]
     }
 
     const onPointerMove = (e: PointerEvent) => {
@@ -116,7 +123,7 @@ export function useSwipeBetweenPages({
         if (dx < SLOP) return
         pages.setPointerCapture(e.pointerId)
         drag = start(pages)
-        finger.x = e.clientX
+        finger.x += Math.sign(e.clientX - finger.x) * SLOP
       }
       samples = samples.filter(s => e.timeStamp - s.time < VELOCITY_WINDOW)
       samples.push({x: e.clientX, time: e.timeStamp})
@@ -136,16 +143,17 @@ export function useSwipeBetweenPages({
 
       const {from, dx, width, parts} = drag
       const towards = dx < 0 ? 1 : -1
+      const velocity = getVelocity(samples, touched, e.timeStamp)
       const isTurned =
         e.type === 'pointerup' &&
-        (Math.abs(getVelocity(samples, e.timeStamp)) > FLING_VELOCITY
-          ? Math.sign(getVelocity(samples, e.timeStamp)) === -towards
+        (Math.abs(velocity) > FLING_VELOCITY
+          ? Math.sign(velocity) === -towards
           : Math.abs(dx) > width / 2)
       const canTurn = parts.some(part => part.offset === towards)
       const to = isTurned && canTurn ? from + towards : from
 
-      for (const slide of parts.flatMap(part => part.slides)) {
-        slide.style.transition = `translate ${settleDuration}ms ${settleEasing}`
+      for (const {content} of parts.flatMap(part => part.slides)) {
+        content.style.transition = `translate ${settleDuration}ms ${settleEasing}`
       }
       place(drag, (from - to) * width)
       settle(to)
@@ -176,30 +184,37 @@ export function useSwipeBetweenPages({
 }
 
 /**
- * What moves within a page. Moving the page itself would take along what is
- * fixed to the window, such as the button for a new post.
+ * A page can be wider than the column it shows, and what is fixed to the
+ * window, such as the button for a new post, has to stay. So only what is in
+ * the column moves, and doesn't show outside of it.
  */
-function getSlides(page: HTMLElement) {
-  const slides = [...page.querySelectorAll<HTMLElement>('[data-slide]')].filter(
-    slide => !slide.parentElement?.closest('[data-slide]'),
-  )
-  return slides.length > 0 ? slides : [page]
+function getSlides(page: HTMLElement): Slide[] {
+  const columns = [
+    ...page.querySelectorAll<HTMLElement>('[data-slide]'),
+  ].filter(column => !column.parentElement?.closest('[data-slide]'))
+  return (columns.length > 0 ? columns : [page]).flatMap(column => {
+    const content = column.firstElementChild as HTMLElement | null
+    return content ? [{column, content, width: column.clientWidth}] : []
+  })
 }
 
 function place({parts, width}: Drag, dx: number) {
   for (const {offset, slides} of parts) {
     for (const slide of slides) {
-      slide.style.translate = offset * width + dx + 'px'
+      slide.content.style.translate = (offset + dx / width) * slide.width + 'px'
     }
   }
 }
 
-function getVelocity(samples: {x: number; time: number}[], now: number) {
+function getVelocity(samples: Sample[], touched: Sample, now: number) {
   const recent = samples.filter(s => now - s.time < VELOCITY_WINDOW)
-  const first = recent[0]
   const last = recent.at(-1)
-  if (!first || !last || first.time === last.time) return 0
-  return (last.x - first.x) / (last.time - first.time)
+  if (!last) return 0
+  // A page that is busy hears of the finger's moves late, and of few of them.
+  const first = recent.length > 1 ? recent[0] : touched
+  return last.time > first.time
+    ? (last.x - first.x) / (last.time - first.time)
+    : 0
 }
 
 function scrollsSideways(from: HTMLElement, until: HTMLElement) {
