@@ -125,11 +125,6 @@
       "count": 6
     }
   },
-  "src/components/Lightbox/Lightbox.web.tsx": {
-    "typescript/no-misused-promises": {
-      "count": 1
-    }
-  },
   "src/components/LikedByList.tsx": {
     "typescript/no-misused-promises": {
       "count": 2
