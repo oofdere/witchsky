@@ -27,6 +27,7 @@ import {
 } from '#/state/queries/post-feed'
 import {refreshPostFeedQueries} from '#/state/queries/refresh-post-feed'
 import {useSession} from '#/state/session'
+import {useAdjacentAtRest} from '#/view/com/feeds/useAdjacentAtRest'
 import {PostFeed} from '#/view/com/posts/PostFeed'
 import {FAB} from '#/view/com/util/fab/FAB'
 import {type ListMethods} from '#/view/com/util/List'
@@ -36,7 +37,7 @@ import {useTheme} from '#/alf'
 import {useHeaderOffset} from '#/components/hooks/useHeaderOffset'
 import {EditBig_Stroke2_Corner2_Rounded as EditBigIcon} from '#/components/icons/EditBig'
 import {useAnalytics} from '#/analytics'
-import {IS_ANDROID, IS_NATIVE} from '#/env'
+import {IS_ANDROID, IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {FeedFeedbackProvider, useFeedFeedback} from '#/features/feedFeedback'
 import {accentForeground} from '#/features/themes/accentForeground'
 import {app} from '#/lexicons'
@@ -49,7 +50,8 @@ const POLL_FREQ = 60e3 // 60sec
  * Once mounted, a page stays mounted so its scroll position and data survive.
  */
 export function FeedPage(props: React.ComponentProps<typeof FeedPageInner>) {
-  const isNear = props.isPageFocused || props.isPageAdjacent
+  const isPageAdjacent = useAdjacentAtRest(props.isPageAdjacent)
+  const isNear = props.isPageFocused || isPageAdjacent
   const [hasBeenNear, setHasBeenNear] = useState(isNear)
   if (isNear && !hasBeenNear) {
     setHasBeenNear(true)
@@ -57,7 +59,7 @@ export function FeedPage(props: React.ComponentProps<typeof FeedPageInner>) {
   if (!hasBeenNear && !isNear) {
     return <View testID={props.testID} />
   }
-  return <FeedPageInner {...props} />
+  return <FeedPageInner {...props} isPageAdjacent={isPageAdjacent} />
 }
 
 function FeedPageInner({
@@ -158,7 +160,7 @@ function FeedPageInner({
     })
   }, [ax, scrollToTop, feed, queryClient])
 
-  const shouldPrefetch = IS_NATIVE && isPageAdjacent
+  const shouldPrefetch = (IS_NATIVE || IS_WEB_TOUCH_DEVICE) && isPageAdjacent
   return (
     <View
       testID={testID}

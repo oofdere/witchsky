@@ -907,11 +907,6 @@
       "count": 3
     }
   },
-  "src/view/com/pager/PagerWithHeader.web.tsx": {
-    "typescript/no-explicit-any": {
-      "count": 2
-    }
-  },
   "src/view/com/pager/TabBar.web.tsx": {
     "typescript/no-explicit-any": {
       "count": 1

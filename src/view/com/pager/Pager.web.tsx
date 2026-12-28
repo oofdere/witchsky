@@ -7,11 +7,21 @@ import {
   useState,
 } from 'react'
 import {View} from 'react-native'
-import {type SharedValue, useSharedValue} from 'react-native-reanimated'
+import {
+  Easing,
+  type SharedValue,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import {flushSync} from 'react-dom'
 
 import {s} from '#/lib/styles'
-import {atoms as a} from '#/alf'
+import {useSetDrawerOpen} from '#/state/shell/drawer-open'
+import {atoms as a, web} from '#/alf'
+import {useSwipeBetweenPages} from './useSwipeBetweenPages.web'
+
+const SETTLE_DURATION = 220
+const SETTLE_CURVE = [0.2, 0.7, 0.2, 1] as const
 
 export interface PagerRef {
   setPage: (index: number) => void
@@ -21,8 +31,8 @@ export interface RenderTabBarFnProps {
   selectedPage: number
   onSelect?: (index: number) => void
   tabBarAnchor?: JSX.Element | null | undefined // Ignored on native.
-  dragProgress: SharedValue<number> // Ignored on web.
-  dragState: SharedValue<'idle' | 'dragging' | 'settling'> // Ignored on web.
+  dragProgress: SharedValue<number>
+  dragState: SharedValue<'idle' | 'dragging' | 'settling'>
 }
 export type RenderTabBarFn = (props: RenderTabBarFnProps) => JSX.Element
 
@@ -34,9 +44,6 @@ interface Props {
   onTabPressed?: (index: number) => void
   // scroll settled
   onPageSelected?: (index: number) => void
-  /**
-   * Never fires on web - pages switch instantly, there is no drag gesture.
-   */
   onPageScrollStateChanged?: (
     scrollState: 'idle' | 'dragging' | 'settling',
   ) => void
@@ -50,17 +57,15 @@ export function Pager({
   renderTabBar,
   onTabPressed,
   onPageSelected,
-  onPageScrollStateChanged: _onPageScrollStateChanged,
+  onPageScrollStateChanged,
   testID,
 }: React.PropsWithChildren<Props>) {
   const [selectedPage, setSelectedPage] = useState(initialPage)
   const scrollYs = useRef<Array<number | null>>([])
   const anchorRef = useRef(null)
+  const pagesRef = useRef<HTMLElement>(null)
+  const setDrawerOpen = useSetDrawerOpen()
 
-  /*
-   * There is no drag gesture on web; these exist to satisfy the shared
-   * RenderTabBarFnProps contract and never change.
-   */
   const dragProgress = useSharedValue(selectedPage)
   const dragState = useSharedValue<'idle' | 'dragging' | 'settling'>('idle')
 
@@ -86,6 +91,7 @@ export function Pager({
         setSelectedPage(index)
         onPageSelected?.(index)
       })
+      dragProgress.set(index)
       if (isSticking) {
         const restoredScrollY = scrollYs.current[index]
         if (restoredScrollY != null) {
@@ -95,7 +101,7 @@ export function Pager({
         }
       }
     },
-    [selectedPage, setSelectedPage, onPageSelected, onTabPressed],
+    [selectedPage, setSelectedPage, onPageSelected, onTabPressed, dragProgress],
   )
   /* eslint-enable react-hooks/preserve-manual-memoization */
 
@@ -104,6 +110,43 @@ export function Pager({
       onTabBarSelect(index)
     },
   }))
+
+  const setDragState = (state: 'idle' | 'dragging' | 'settling') => {
+    dragState.set(state)
+    onPageScrollStateChanged?.(state)
+  }
+
+  useSwipeBetweenPages({
+    pagesRef,
+    selectedPage,
+    settleDuration: SETTLE_DURATION,
+    settleEasing: `cubic-bezier(${SETTLE_CURVE.join()})`,
+    getScrollY: index => {
+      const anchorTop = anchorRef.current
+        ? (anchorRef.current as Element).getBoundingClientRect().top
+        : -window.scrollY
+      const isSticking = anchorTop <= 5
+      return isSticking
+        ? (scrollYs.current[index] ?? window.scrollY + anchorTop)
+        : window.scrollY
+    },
+    onStart: () => setDragState('dragging'),
+    onProgress: progress => dragProgress.set(progress),
+    onSettle: index => {
+      setDragState('settling')
+      dragProgress.set(
+        withTiming(index, {
+          duration: SETTLE_DURATION,
+          easing: Easing.bezier(...SETTLE_CURVE),
+        }),
+      )
+    },
+    onEnd: index => {
+      if (index !== selectedPage) onTabBarSelect(index)
+      setDragState('idle')
+    },
+    onPullPastFirst: () => setDrawerOpen(true),
+  })
 
   return (
     <View testID={testID} style={s.hContentRegion}>
@@ -114,13 +157,17 @@ export function Pager({
         dragProgress,
         dragState,
       })}
-      {Children.map(children, (child, i) => (
-        <View
-          style={selectedPage === i ? a.flex_1 : a.hidden}
-          key={`page-${i}`}>
-          {child}
-        </View>
-      ))}
+      <View
+        ref={pagesRef as unknown as React.Ref<React.ComponentRef<typeof View>>}
+        style={[a.flex_1, web({touchAction: 'pan-y pinch-zoom'})]}>
+        {Children.map(children, (child, i) => (
+          <View
+            style={selectedPage === i ? a.flex_1 : a.hidden}
+            key={`page-${i}`}>
+            {child}
+          </View>
+        ))}
+      </View>
     </View>
   )
 }

@@ -1,6 +1,12 @@
 import {useCallback, useEffect, useRef} from 'react'
 import {type ScrollView, StyleSheet, View} from 'react-native'
-import {type SharedValue} from 'react-native-reanimated'
+import Animated, {
+  interpolate,
+  type SharedValue,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated'
 import {useLingui} from '@lingui/react/macro'
 
 import {getShapeStyle} from '#/lib/shapes'
@@ -24,12 +30,9 @@ export interface TabBarProps {
   onSelect?: (index: number) => void
   onPressSelected?: (index: number) => void
 
-  /**
-   * The drag-following indicator and transparent background only exist in
-   * the native tab bar - accepted here so shared callers typecheck.
-   */
-  dragProgress?: SharedValue<number> // Ignored on web.
-  dragState?: SharedValue<'idle' | 'dragging' | 'settling'> // Ignored on web.
+  /** Where the pages have no swiping, there is no progress to follow. */
+  dragProgress?: SharedValue<number>
+  dragState?: SharedValue<'idle' | 'dragging' | 'settling'>
   transparent?: boolean // Ignored on web.
 }
 
@@ -45,12 +48,15 @@ export function TabBar({
   align = 'center',
   onSelect,
   onPressSelected,
+  dragProgress,
+  dragState,
 }: TabBarProps) {
   const t = useTheme()
   const {t: l} = useLingui()
   const cornerShape = useEnableSquareButtons()
   const scrollElRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const itemRefs = useRef<Array<Element>>([])
+  const indicatorRefs = useRef<Array<HTMLElement>>([])
   const {gtMobile} = useBreakpoints()
   const styles = gtMobile ? desktopStyles : mobileStyles
 
@@ -157,6 +163,10 @@ export function TabBar({
                     ]}>
                     {item}
                     <View
+                      ref={node => {
+                        indicatorRefs.current[i] =
+                          node as unknown as HTMLElement
+                      }}
                       style={[
                         styles.itemIndicator,
                         selected && {
@@ -185,9 +195,94 @@ export function TabBar({
             </PressableWithHover>
           )
         })}
+        {dragProgress && dragState && (
+          <MovingIndicator
+            dragProgress={dragProgress}
+            dragState={dragState}
+            indicatorRefs={indicatorRefs}
+          />
+        )}
       </DraggableScrollView>
       <View style={[t.atoms.border_contrast_low, styles.outerBottomBorder]} />
     </View>
+  )
+}
+
+/** Takes the place of the selected tab's line while a finger moves the pages. */
+function MovingIndicator({
+  dragProgress,
+  dragState,
+  indicatorRefs,
+}: {
+  dragProgress: SharedValue<number>
+  dragState: SharedValue<'idle' | 'dragging' | 'settling'>
+  indicatorRefs: React.RefObject<Array<HTMLElement>>
+}) {
+  const t = useTheme()
+  const ref = useRef<React.ComponentRef<typeof View>>(null)
+  const places = useSharedValue<{x: number; width: number}[]>([])
+
+  useAnimatedReaction(
+    () => dragState.get() !== 'idle',
+    (isMoving, wasMoving) => {
+      if (isMoving === !!wasMoving) return
+      const parent = (ref.current as unknown as HTMLElement).parentElement!
+      const parentLeft = parent.getBoundingClientRect().left
+      for (const indicator of indicatorRefs.current) {
+        if (indicator) indicator.style.visibility = isMoving ? 'hidden' : ''
+      }
+      places.set(
+        isMoving
+          ? indicatorRefs.current.filter(Boolean).map(indicator => {
+              const {left, width} = indicator.getBoundingClientRect()
+              return {x: left - parentLeft, width}
+            })
+          : [],
+      )
+    },
+  )
+
+  const style = useAnimatedStyle(() => {
+    const all = places.get()
+    if (all.length < 2) return {opacity: 0, width: 0, transform: []}
+    const indexes = all.map((_, i) => i)
+    const progress = dragProgress.get()
+    return {
+      opacity: 1,
+      width: interpolate(
+        progress,
+        indexes,
+        all.map(place => place.width),
+        'clamp',
+      ),
+      transform: [
+        {
+          translateX: interpolate(
+            progress,
+            indexes,
+            all.map(place => place.x),
+            'clamp',
+          ),
+        },
+      ],
+    }
+  })
+
+  return (
+    <Animated.View
+      ref={ref}
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          bottom: 0,
+          height: 3,
+          backgroundColor: t.palette.primary_500,
+        },
+        style,
+      ]}
+    />
   )
 }
 

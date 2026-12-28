@@ -67,6 +67,8 @@ export const PagerWithHeader = forwardRef<PagerRef, PagerWithHeaderProps>(
             onCurrentPageSelected={onCurrentPageSelected}
             onSelect={props.onSelect}
             tabBarAnchor={props.tabBarAnchor}
+            dragProgress={props.dragProgress}
+            dragState={props.dragState}
             testID={testID}
           />
         )
@@ -125,6 +127,8 @@ let PagerTabBar = ({
   onCurrentPageSelected,
   onSelect,
   tabBarAnchor,
+  dragProgress,
+  dragState,
 }: {
   currentPage: number
   items: string[]
@@ -138,6 +142,8 @@ let PagerTabBar = ({
   onCurrentPageSelected?: (index: number) => void
   onSelect?: (index: number) => void
   tabBarAnchor?: JSX.Element | null | undefined
+  dragProgress: RenderTabBarFnProps['dragProgress']
+  dragState: RenderTabBarFnProps['dragState']
 }): React.ReactNode => {
   return (
     <>
@@ -160,8 +166,8 @@ let PagerTabBar = ({
           selectedPage={currentPage}
           onSelect={onSelect}
           onPressSelected={onCurrentPageSelected}
-          dragProgress={undefined as any /* native-only */}
-          dragState={undefined as any /* native-only */}
+          dragProgress={dragProgress}
+          dragState={dragState}
         />
       </Layout.Center>
     </>

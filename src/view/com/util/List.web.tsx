@@ -28,6 +28,7 @@ import {useTheme, web} from '#/alf'
 import * as Layout from '#/components/Layout'
 import {useAnalytics} from '#/analytics'
 import {useListVirtualizer} from './useListVirtualizer.web'
+import {useRowsInParts} from './useRowsInParts.web'
 
 export type ListMethods = {
   scrollToTop: () => void
@@ -92,7 +93,7 @@ function ListImpl<ItemT>(
     ListEmptyComponent,
     disableFullWindowScroll: disableFullWindowScrollProp,
     contentContainerStyle,
-    data,
+    data: allRows,
     desktopFixedHeight,
     headerOffset,
     keyExtractor,
@@ -125,7 +126,12 @@ function ListImpl<ItemT>(
   const disableFullWindowScroll =
     disableFullWindowScrollProp ?? isWithinSplitView
 
-  const isEmpty = !data || data.length === 0
+  const [isKnownHidden, setIsKnownHidden] = useState(false)
+  const data = useRowsInParts(allRows, {
+    isHidden: isKnownHidden,
+    screenful: initialNumToRender ?? 10,
+  })
+  const isEmpty = data.length === 0
 
   let headerComponent: React.JSX.Element | null = null
   if (ListHeaderComponent != null) {
@@ -193,7 +199,7 @@ function ListImpl<ItemT>(
   const [isInsideVisibleTree, setIsInsideVisibleTree] = useState(false)
   const keys = isEmpty
     ? []
-    : (data as Array<ItemT>).map((item, index) => keyExtractor!(item, index))
+    : data.map((item, index) => keyExtractor!(item, index))
   const {
     start: windowStart,
     end: windowEnd,
@@ -279,7 +285,7 @@ function ListImpl<ItemT>(
   useWebListTelemetry({
     containerRef: nativeRef,
     enabled: isInsideVisibleTree,
-    itemCount: data?.length ?? 0,
+    itemCount: data.length,
     rowNodesRef,
   })
   const handleScroll = useNonReactiveCallback(() => {
@@ -361,7 +367,8 @@ function ListImpl<ItemT>(
   // --- onEndReached ---
   const onTailVisibilityChange = useNonReactiveCallback(
     (isTailVisible: boolean) => {
-      if (isTailVisible) {
+      // Otherwise there are rows left to draw.
+      if (isTailVisible && data.length === allRows?.length) {
         onEndReached?.({
           distanceFromEnd: onEndReachedThreshold || 0,
         })
@@ -386,14 +393,20 @@ function ListImpl<ItemT>(
       ]}
       ref={nativeRef as unknown as React.Ref<React.ComponentRef<typeof View>>}>
       <Visibility
-        onVisibleChange={setIsInsideVisibleTree}
+        onVisibleChange={isVisible => {
+          setIsInsideVisibleTree(isVisible)
+          setIsKnownHidden(!isVisible)
+        }}
+        reportsHidden
         style={
           // This has position: fixed, so it should always report as visible
           // unless we're within a display: none tree (like a hidden tab).
           styles.parentTreeVisibilityDetector
         }
       />
-      <Layout.Center>
+      <Layout.Center
+        // @ts-expect-error web only, for useSwipeBetweenPages
+        dataSet={{slide: ''}}>
         <View
           ref={containerRef}
           style={[
@@ -438,26 +451,24 @@ function ListImpl<ItemT>(
                     />
                   ))
                 : observeRow && <View style={{height: topSpacerHeight}} />}
-              {(data as Array<ItemT>)
-                .slice(windowStart, windowEnd)
-                .map((item, i) => {
-                  const index = windowStart + i
-                  const key = keys[index]
-                  return (
-                    <Row<ItemT>
-                      key={key}
-                      rowKey={key}
-                      item={item}
-                      index={index}
-                      renderItem={renderItem}
-                      extraData={extraData}
-                      onItemNearViewport={onItemNearViewport}
-                      onItemSeen={onItemSeen}
-                      registerRowNode={registerRowNode}
-                      observeRow={observeRow}
-                    />
-                  )
-                })}
+              {data.slice(windowStart, windowEnd).map((item, i) => {
+                const index = windowStart + i
+                const key = keys[index]
+                return (
+                  <Row<ItemT>
+                    key={key}
+                    rowKey={key}
+                    item={item}
+                    index={index}
+                    renderItem={renderItem}
+                    extraData={extraData}
+                    onItemNearViewport={onItemNearViewport}
+                    onItemSeen={onItemSeen}
+                    registerRowNode={registerRowNode}
+                    observeRow={observeRow}
+                  />
+                )
+              })}
               {placeholders
                 ? placeholders.after.map(placeholder => (
                     <FindablePlaceholder
@@ -918,16 +929,19 @@ let Visibility = function VisibilityImpl({
   topMargin = '0px',
   bottomMargin = '0px',
   onVisibleChange,
+  reportsHidden = false,
   style,
 }: {
   root?: React.RefObject<HTMLDivElement | null> | null
   topMargin?: string
   bottomMargin?: string
   onVisibleChange: (isVisible: boolean) => void
+  /** Also reports when it turns out to be hidden from the start. */
+  reportsHidden?: boolean
   style?: ViewProps['style']
 }): React.ReactNode {
   const tailRef = useRef(null)
-  const isIntersecting = useRef(false)
+  const isIntersecting = useRef(reportsHidden ? undefined : false)
 
   const handleIntersection = useNonReactiveCallback(
     (entries: IntersectionObserverEntry[]) => {
