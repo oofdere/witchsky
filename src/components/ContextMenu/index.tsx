@@ -77,6 +77,7 @@ import {
   type Measurement,
   type TriggerProps,
 } from '#/components/ContextMenu/types'
+import {type DialogControlProps} from '#/components/Dialog'
 import {useInteractionState} from '#/components/hooks/useInteractionState'
 import {createPortalGroup} from '#/components/Portal'
 import {Text} from '#/components/Typography'
@@ -116,7 +117,13 @@ export function Provider({children}: {children: React.ReactNode}) {
   )
 }
 
-export function Root({children}: {children: React.ReactNode}) {
+export function Root({
+  children,
+}: {
+  children: React.ReactNode
+  /** Web only. */
+  control?: DialogControlProps
+}) {
   const haptics = useHaptics()
   const [mode, setMode] = useState<'full' | 'auxiliary-only'>('full')
   const [measurement, setMeasurement] = useState<Measurement | null>(null)

@@ -21,7 +21,7 @@ import {
   useReportDialogControl,
 } from '#/components/moderation/ReportDialog'
 import {useAnalytics} from '#/analytics'
-import {IS_NATIVE} from '#/env'
+import {IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {type app} from '#/lexicons'
 import {PILL_LEFT, PILL_RIGHT_TEXT, PILL_VERTICAL} from '../pillSize'
 import {getLinkHost, getSupportProvider} from '../providers'
@@ -167,7 +167,7 @@ function ProfileLinksRow({
               logClick(link)
             }}
             onLongPress={
-              IS_NATIVE
+              IS_NATIVE || IS_WEB_TOUCH_DEVICE
                 ? () => {
                     playLongPressHaptic()
                     showPreview(link)

@@ -37,7 +37,7 @@ import {useCardHover} from '#/components/atmosphere/useCardHover'
 import {Link} from '#/components/Link'
 import * as Menu from '#/components/Menu'
 import {Text} from '#/components/Typography'
-import {IS_NATIVE} from '#/env'
+import {IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {type app, site} from '#/lexicons'
 
 const ACTION_ROW_PADDING = [a.px_lg, a.py_md]
@@ -164,7 +164,7 @@ export function Document({
           onPressCallback?.()
         }}
         onLongPress={
-          IS_NATIVE
+          IS_NATIVE || IS_WEB_TOUCH_DEVICE
             ? () => {
                 haptics.longPress()
                 onShareCallback?.()

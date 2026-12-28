@@ -28,7 +28,7 @@ import type * as ssTypes from '#/components/Post/Embed/StandardSiteEmbed/types'
 import {isStandardSitePublicationEmbed} from '#/components/Post/Embed/StandardSiteEmbed/utils'
 import {Text} from '#/components/Typography'
 import {useAnalytics} from '#/analytics'
-import {IS_ANDROID, IS_NATIVE} from '#/env'
+import {IS_ANDROID, IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {PostEmbedViewContext} from '../types'
 
 const PUBLICATION_AVATAR_STYLE = {
@@ -90,15 +90,16 @@ export const StandardSiteEmbed = ({
     onEmbedInteractionCallback?.()
     ax.metric('embed:standardSite:article:press', {url: view.uri})
   }
-  const onLongPress = IS_NATIVE
-    ? () => {
-        if (view.uri) {
-          haptics.longPress()
-          void shareUrl(view.uri)
-          ax.metric('embed:standardSite:article:longPress', {url: view.uri})
+  const onLongPress =
+    IS_NATIVE || IS_WEB_TOUCH_DEVICE
+      ? () => {
+          if (view.uri) {
+            haptics.longPress()
+            void shareUrl(view.uri)
+            ax.metric('embed:standardSite:article:longPress', {url: view.uri})
+          }
         }
-      }
-    : undefined
+      : undefined
   const onPressPublication = () => {
     haptics.tap()
     onEmbedInteractionCallback?.()
@@ -106,17 +107,18 @@ export const StandardSiteEmbed = ({
       url: view.source?.uri || '',
     })
   }
-  const onLongPressPublication = IS_NATIVE
-    ? () => {
-        if (view.source?.uri) {
-          haptics.longPress()
-          void shareUrl(view.source.uri)
-          ax.metric('embed:standardSite:publication:longPress', {
-            url: view.source.uri,
-          })
+  const onLongPressPublication =
+    IS_NATIVE || IS_WEB_TOUCH_DEVICE
+      ? () => {
+          if (view.source?.uri) {
+            haptics.longPress()
+            void shareUrl(view.source.uri)
+            ax.metric('embed:standardSite:publication:longPress', {
+              url: view.source.uri,
+            })
+          }
         }
-      }
-    : undefined
+      : undefined
 
   if (isStandardPublication) {
     return (
@@ -536,23 +538,24 @@ export function SubscribeButton({
     }
   }
 
-  const onLongPress = IS_NATIVE
-    ? () => {
-        if (view.source?.uri) {
-          haptics.longPress()
-          void shareUrl(view.source.uri)
-          if (highlightedPublisher) {
-            ax.metric('embed:standardSite:subscribe:longPress', {
-              url: view.source?.uri || '',
-            })
-          } else {
-            ax.metric('embed:standardSite:publicationCta:longPress', {
-              url: view.source?.uri || '',
-            })
+  const onLongPress =
+    IS_NATIVE || IS_WEB_TOUCH_DEVICE
+      ? () => {
+          if (view.source?.uri) {
+            haptics.longPress()
+            void shareUrl(view.source.uri)
+            if (highlightedPublisher) {
+              ax.metric('embed:standardSite:subscribe:longPress', {
+                url: view.source?.uri || '',
+              })
+            } else {
+              ax.metric('embed:standardSite:publicationCta:longPress', {
+                url: view.source?.uri || '',
+              })
+            }
           }
         }
-      }
-    : undefined
+      : undefined
 
   const button = (
     <Link

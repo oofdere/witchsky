@@ -39,6 +39,7 @@ export let MessageContextMenu = ({
   moderationOpts,
   children,
   swipeGesture,
+  control,
 }: {
   message: chat.bsky.convo.defs.MessageView
   senderProfile?: bsky.profile.AnyProfileView
@@ -49,6 +50,8 @@ export let MessageContextMenu = ({
    * gesture group so it's mutually exclusive with the tap and long-press.
    */
   swipeGesture?: PanGesture
+  /** Web only. */
+  control?: ContextMenu.ContextMenuControlProps
 }): React.ReactNode => {
   const {t: l, i18n} = useLingui()
   const ax = useAnalytics()
@@ -148,7 +151,7 @@ export let MessageContextMenu = ({
   const sender = senderProfile
 
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root control={control}>
       {IS_NATIVE && reactionsAvailable && (
         <ContextMenu.AuxiliaryView
           align={isFromSelf ? 'right' : 'left'}

@@ -27,7 +27,7 @@ import {Earth_Stroke2_Corner0_Rounded as Globe} from '#/components/icons/Globe'
 import {Link} from '#/components/Link'
 import {PostEmbedViewContext} from '#/components/Post/Embed/types'
 import {Text} from '#/components/Typography'
-import {IS_NATIVE} from '#/env'
+import {IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {IS_ANDROID} from '#/env'
 import {type app} from '#/lexicons'
 import {AssemblyEmbed} from './AssemblyEmbed'
@@ -91,14 +91,15 @@ export const ExternalEmbed = ({
     onOpen?.()
   }
 
-  const onShareExternal = IS_NATIVE
-    ? () => {
-        if (link.uri) {
-          haptics.longPress()
-          void shareUrl(link.uri)
+  const onShareExternal =
+    IS_NATIVE || IS_WEB_TOUCH_DEVICE
+      ? () => {
+          if (link.uri) {
+            haptics.longPress()
+            void shareUrl(link.uri)
+          }
         }
-      }
-    : undefined
+      : undefined
 
   if (
     embedPlayerParams?.source === 'tenor' ||

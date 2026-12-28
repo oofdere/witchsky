@@ -55,7 +55,7 @@ import {createPortalGroup} from '#/components/Portal'
 import {ProfileBadges} from '#/components/ProfileBadges'
 import {Text} from '#/components/Typography'
 import {useAnalytics} from '#/analytics'
-import {IS_NATIVE} from '#/env'
+import {IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {chat} from '#/lexicons'
 import * as bsky from '#/types/bsky'
 import {useIsWithinSplitView} from './splitView/context'
@@ -522,7 +522,9 @@ function BaseChatItem({
             }
             onPressIn={() => precacheConvoQuery(queryClient, convo.view)}
             onPress={onPress}
-            onLongPress={showMenu && IS_NATIVE ? onLongPress : undefined}
+            onLongPress={
+              showMenu && IS_WEB_TOUCH_DEVICE ? onLongPress : undefined
+            }
             onAccessibilityAction={showMenu ? onLongPress : undefined}>
             {({hovered, pressed, focused}) => (
               <View

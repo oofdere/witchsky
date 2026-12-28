@@ -1,6 +1,11 @@
 import {useCallback, useRef, useState} from 'react'
 import {Pressable, View} from 'react-native'
-import {GestureDetector} from 'react-native-gesture-handler'
+import {
+  GestureDetector,
+  type PanGesture,
+  useCompetingGestures,
+  useLongPressGesture,
+} from 'react-native-gesture-handler'
 import {type ModerationOpts} from '@bsky/sdk/moderation'
 import {plural} from '@lingui/core/macro'
 import {useLingui} from '@lingui/react/macro'
@@ -10,8 +15,10 @@ import {getShapeStyle} from '#/lib/shapes'
 import {useMaybeProfileShadow} from '#/state/cache/profile-shadow'
 import {useConvoActive} from '#/state/messages/convo'
 import {useEnableSquareButtons} from '#/state/preferences/enable-square-buttons'
+import {useLongPressDelay} from '#/state/preferences/long-press-delay'
 import {useSession} from '#/state/session'
 import {atoms as a, useTheme} from '#/alf'
+import {useContextMenuControl} from '#/components/ContextMenu'
 import {MessageContextMenu} from '#/components/dms/MessageContextMenu'
 import {useMessageReplies} from '#/components/dms/MessageReplies'
 import {SwipeToReply} from '#/components/dms/SwipeToReply'
@@ -47,6 +54,7 @@ export function ActionsWrapper({
   const convo = useConvoActive()
   const {currentAccount} = useSession()
   const {setReply} = useMessageReplies()
+  const menuControl = useContextMenuControl()
   const primaryMember = useMaybeProfileShadow(convo.convo.primaryMember)
   const reactionsAvailable = canReact({
     convoState: convo,
@@ -155,6 +163,7 @@ export function ActionsWrapper({
           </EmojiReactionPicker>
         )}
         <MessageContextMenu
+          control={menuControl}
           message={message}
           senderProfile={senderProfile}
           moderationOpts={moderationOpts}>
@@ -187,11 +196,13 @@ export function ActionsWrapper({
       {IS_WEB_TOUCH_DEVICE ? (
         <SwipeToReply isFromSelf={isFromSelf} onReply={() => setReply(message)}>
           {swipeGesture => (
-            <GestureDetector gesture={swipeGesture} touchAction="pan-y">
+            <TouchActions
+              swipeGesture={swipeGesture}
+              onLongPress={menuControl.open}>
               <View style={isFromSelf ? a.align_end : a.align_start}>
                 {children}
               </View>
-            </GestureDetector>
+            </TouchActions>
           )}
         </SwipeToReply>
       ) : (
@@ -204,5 +215,27 @@ export function ActionsWrapper({
         </View>
       )}
     </View>
+  )
+}
+
+function TouchActions({
+  swipeGesture,
+  onLongPress,
+  children,
+}: {
+  swipeGesture: PanGesture
+  onLongPress: () => void
+  children: React.ReactNode
+}) {
+  const longPressGesture = useLongPressGesture({
+    minDuration: useLongPressDelay(),
+    runOnJS: true,
+    onActivate: onLongPress,
+  })
+  const gesture = useCompetingGestures(swipeGesture, longPressGesture)
+  return (
+    <GestureDetector gesture={gesture} touchAction="pan-y">
+      {children}
+    </GestureDetector>
   )
 }

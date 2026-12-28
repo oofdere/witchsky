@@ -36,7 +36,7 @@ import {useInteractionState} from '#/components/hooks/useInteractionState'
 import {ArrowShareRight_Stroke2_Corner2_Rounded as ShareIcon} from '#/components/icons/ArrowShareRight'
 import * as PeekMenu from '#/components/PeekMenu'
 import {Text, type TextProps} from '#/components/Typography'
-import {IS_IOS, IS_NATIVE, IS_WEB} from '#/env'
+import {IS_IOS, IS_NATIVE, IS_WEB, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {router} from '#/routes'
 import {useGlobalDialogsControlContext} from './dialogs/Context'
 
@@ -299,10 +299,18 @@ export function useLink({
 
   const onLongPress = useCallback(
     (e: GestureResponderEvent) => {
-      const exitEarlyIfFalse = outerOnLongPress?.(e)
-      if (exitEarlyIfFalse === false) return
-      if (shareOnLongPress) {
-        return handleLongPress()
+      const run = () => {
+        const exitEarlyIfFalse = outerOnLongPress?.(e)
+        if (exitEarlyIfFalse === false) return
+        if (shareOnLongPress) {
+          return handleLongPress()
+        }
+      }
+      if (IS_WEB && IS_WEB_TOUCH_DEVICE) {
+        // Browsers refuse to copy while the finger is still down.
+        onRelease(run)
+      } else {
+        run()
       }
     },
     [outerOnLongPress, handleLongPress, shareOnLongPress],
@@ -316,7 +324,7 @@ export function useLink({
   }, [openLink, href, overridePresentation, shouldProxy])
 
   const hasLongPress =
-    shareOnLongPress || (IS_NATIVE ? !!outerOnLongPress : false)
+    shareOnLongPress || (IS_WEB_TOUCH_DEVICE && !!outerOnLongPress)
 
   return {
     isExternal,
@@ -325,6 +333,17 @@ export function useLink({
     onLongPress: hasLongPress ? onLongPress : undefined,
     openExternally,
   }
+}
+
+function onRelease(run: () => void) {
+  const controller = new AbortController()
+  const {signal} = controller
+  const end = (e: PointerEvent) => {
+    controller.abort()
+    if (e.type === 'pointerup') run()
+  }
+  document.addEventListener('pointerup', end, {signal, capture: true})
+  document.addEventListener('pointercancel', end, {signal, capture: true})
 }
 
 export type LinkProps = Omit<BaseLinkProps, 'disableMismatchWarning'> &

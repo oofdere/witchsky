@@ -19,7 +19,7 @@ import {atoms as a, useBreakpoints, useTheme} from '#/alf'
 import {Divider} from '#/components/Divider'
 import {Link} from '#/components/Link'
 import {Text} from '#/components/Typography'
-import {IS_NATIVE} from '#/env'
+import {IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {contrastForeground} from '#/features/themes/accentForeground'
 import {type app} from '#/lexicons'
 import {getAtCardProvider} from './providers'
@@ -84,7 +84,7 @@ export function AtCard({
         onEmbedInteractionCallback?.()
       }}
       onLongPress={
-        IS_NATIVE
+        IS_NATIVE || IS_WEB_TOUCH_DEVICE
           ? () => {
               haptics.longPress()
               void shareUrl(view.uri)

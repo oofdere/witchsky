@@ -48,7 +48,7 @@ import {PlusLarge_Stroke2_Corner0_Rounded as PlusIcon} from '#/components/icons/
 import {Link} from '#/components/Link'
 import * as Menu from '#/components/Menu'
 import {Text} from '#/components/Typography'
-import {IS_NATIVE} from '#/env'
+import {IS_NATIVE, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {type app, site} from '#/lexicons'
 
 type PublicationView = app.bsky.embed.external.ViewArticlePublication
@@ -210,13 +210,14 @@ function Card({
       haptics.tap()
       onPressCallback?.()
     },
-    onLongPress: IS_NATIVE
-      ? () => {
-          haptics.longPress()
-          onShareCallback?.()
-          void shareUrl(view.uri)
-        }
-      : undefined,
+    onLongPress:
+      IS_NATIVE || IS_WEB_TOUCH_DEVICE
+        ? () => {
+            haptics.longPress()
+            onShareCallback?.()
+            void shareUrl(view.uri)
+          }
+        : undefined,
     onFocus: focusProps?.onFocus,
   }
   const cardStyle = [
