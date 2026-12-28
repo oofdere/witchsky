@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {Pressable, ScrollView, StyleSheet, View} from 'react-native'
 import {Image} from 'expo-image'
 import {Trans, useLingui} from '@lingui/react/macro'
@@ -6,6 +6,7 @@ import * as FocusGuards from '@radix-ui/react-focus-guards'
 import * as FocusScope from '@radix-ui/react-focus-scope'
 import {RemoveScrollBar} from 'react-remove-scroll-bar'
 
+import {useCloseOnBack} from '#/lib/hooks/useCloseOnBack'
 import {IMAGE_FORMATS} from '#/lib/media/image-formats'
 import {saveImageToMediaLibrary} from '#/lib/media/manip'
 import {useA11y} from '#/state/a11y'
@@ -167,31 +168,7 @@ function LightboxGallery({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onKeyDown])
 
-  // Push a history entry so the browser back button closes the lightbox
-  // instead of navigating away from the page.
-  const closedByPopStateRef = useRef(false)
-  useEffect(() => {
-    history.pushState({lightbox: true}, '')
-
-    const handlePopState = () => {
-      closedByPopStateRef.current = true
-      onClose()
-    }
-    window.addEventListener('popstate', handlePopState)
-
-    return () => {
-      window.removeEventListener('popstate', handlePopState)
-      // Only pop our entry if it's still the current one. If navigation
-      // already pushed a new entry on top, leave the orphaned entry —
-      // it shares the same URL so traversing through it is harmless.
-      if (
-        !closedByPopStateRef.current &&
-        (history.state as {lightbox?: boolean})?.lightbox
-      ) {
-        history.back()
-      }
-    }
-  }, [onClose])
+  useCloseOnBack(true, onClose)
 
   const delayedFadeInAnim = !reduceMotionEnabled && [
     a.fade_in,

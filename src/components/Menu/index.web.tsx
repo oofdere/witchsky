@@ -12,6 +12,7 @@ import {msg} from '@lingui/core/macro'
 import {useLingui} from '@lingui/react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 
+import {useCloseOnBack} from '#/lib/hooks/useCloseOnBack'
 import {getShapeStyle, SHARP_CORNERS} from '#/lib/shapes'
 import {userStyle} from '#/lib/userstyles'
 import {useA11y} from '#/state/a11y'
@@ -85,6 +86,7 @@ export function Root({
     }),
     [control, defaultControl],
   )
+  useCloseOnBack(!!context.control.isOpen, () => context.control.close())
   const onOpenChange = useCallback(
     (open: boolean) => {
       if (!open && dismissGuardRef?.current) {

@@ -1,7 +1,15 @@
-import {createContext, forwardRef, Fragment, useContext, useMemo} from 'react'
+import {
+  createContext,
+  forwardRef,
+  Fragment,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import {View} from 'react-native'
 import * as RadixSelect from '@radix-ui/react-select'
 
+import {useCloseOnBack} from '#/lib/hooks/useCloseOnBack'
 import {SHARP_CORNERS} from '#/lib/shapes'
 import {useA11y} from '#/state/a11y'
 import {useEnableSquareButtons} from '#/state/preferences/enable-square-buttons'
@@ -29,9 +37,16 @@ const SelectedValueContext = createContext<string | undefined | null>(null)
 SelectedValueContext.displayName = 'SelectSelectedValueContext'
 
 export function Root(props: RootProps) {
+  const [isOpenInternally, setIsOpenInternally] = useState(false)
+  const isOpen = props.open ?? isOpenInternally
+  const onOpenChange = (open: boolean) => {
+    setIsOpenInternally(open)
+    props.onOpenChange?.(open)
+  }
+  useCloseOnBack(isOpen, () => onOpenChange(false))
   return (
     <SelectedValueContext.Provider value={props.value}>
-      <RadixSelect.Root {...props} />
+      <RadixSelect.Root {...props} open={isOpen} onOpenChange={onOpenChange} />
     </SelectedValueContext.Provider>
   )
 }

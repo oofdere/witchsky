@@ -25,6 +25,7 @@ import * as FocusGuards from '@radix-ui/react-focus-guards'
 import * as FocusScope from '@radix-ui/react-focus-scope'
 import {RemoveScrollBar} from 'react-remove-scroll-bar'
 
+import {useCloseOnBack} from '#/lib/hooks/useCloseOnBack'
 import {SHARP_CORNERS} from '#/lib/shapes'
 import {userStyle} from '#/lib/userstyles'
 import {logger} from '#/logger'
@@ -132,6 +133,15 @@ export function Outer({
     }),
     [close, open],
   )
+
+  useCloseOnBack(isOpen, () => {
+    if (preventDismiss) return
+    if (onBack) {
+      onBack()
+    } else {
+      close()
+    }
+  })
 
   const context = useMemo(
     () => ({

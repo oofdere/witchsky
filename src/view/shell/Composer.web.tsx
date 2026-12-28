@@ -4,6 +4,7 @@ import * as FocusGuards from '@radix-ui/react-focus-guards'
 import * as FocusScope from '@radix-ui/react-focus-scope'
 import {RemoveScrollBar} from 'react-remove-scroll-bar'
 
+import {useCloseOnBack} from '#/lib/hooks/useCloseOnBack'
 import {SHARP_CORNERS} from '#/lib/shapes'
 import {useA11y} from '#/state/a11y'
 import {useEnableSquareButtons} from '#/state/preferences/enable-square-buttons'
@@ -72,6 +73,7 @@ function Inner({
   const {reduceMotionEnabled} = useA11y()
 
   FocusGuards.useFocusGuards()
+  useCloseOnBack(true, onDismiss)
 
   return (
     <FocusScope.FocusScope loop trapped asChild>

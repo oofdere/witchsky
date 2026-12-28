@@ -5,6 +5,7 @@ import {useLingui} from '@lingui/react'
 import {StackActions, useNavigation} from '@react-navigation/native'
 import {RemoveScrollBar} from 'react-remove-scroll-bar'
 
+import {useCloseOnBack} from '#/lib/hooks/useCloseOnBack'
 import {useIntentHandler} from '#/lib/hooks/useIntentHandler'
 import {handlePastedLink} from '#/lib/routes/pasteLink'
 import {type NavigationProp} from '#/lib/routes/types'
@@ -267,6 +268,7 @@ function DrawerLayout({children}: {children: React.ReactNode}) {
   const {gtTablet} = useBreakpoints()
   const {_} = useLingui()
   const showDrawer = !gtTablet && isDrawerOpen
+  useCloseOnBack(showDrawer, () => setDrawerOpen(false))
   const [showDrawerDelayedExit, setShowDrawerDelayedExit] = useState(showDrawer)
 
   useLayoutEffect(() => {
