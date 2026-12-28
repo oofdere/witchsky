@@ -97,8 +97,9 @@ let config = getSentryExpoConfig(import.meta.dirname, {
       if (
         platform === 'web' &&
         /^react-native-gesture-handler(\/|$)/.test(moduleName) &&
-        // The chats run the phone app's swipes on the web too.
-        !/[\\/]src[\\/](components[\\/]dms|lib[\\/]custom-animations)[\\/]/.test(
+        // The picture viewer and the chats run the phone app's gestures on the
+        // web too.
+        !/[\\/]src[\\/](components[\\/](dms|Lightbox)|lib[\\/]custom-animations)[\\/]/.test(
           context.originModulePath,
         )
       ) {

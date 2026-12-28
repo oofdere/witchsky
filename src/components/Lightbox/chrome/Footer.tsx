@@ -58,6 +58,7 @@ export function Footer({altText, isAltExpanded, onToggleAltExpanded}: Props) {
             platform({
               ios: {backgroundColor: 'rgba(0, 0, 0, 0.5)'},
               android: {backgroundColor: 'rgba(0, 0, 0, 0.7)'},
+              web: {backgroundColor: 'rgba(0, 0, 0, 0.5)'},
             }),
           ]}>
           <ScrollView

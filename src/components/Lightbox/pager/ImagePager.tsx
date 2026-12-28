@@ -7,10 +7,10 @@
  */
 // Original code copied and simplified from the link below as the codebase is currently not maintained:
 // https://github.com/jobtoday/react-native-image-viewing
-import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {PixelRatio, StyleSheet, useWindowDimensions, View} from 'react-native'
 import {usePanGesture} from 'react-native-gesture-handler'
-import PagerView, {
+import {
   type PagerViewOnPageSelectedEvent,
   type PageScrollStateChangedNativeEvent,
 } from 'react-native-pager-view'
@@ -33,26 +33,27 @@ import Animated, {
 } from 'react-native-reanimated'
 import {scheduleOnRN, scheduleOnUI} from 'react-native-worklets'
 import {Image} from 'expo-image'
-import {NavigationBar} from 'expo-navigation-bar'
 import * as ScreenOrientation from 'expo-screen-orientation'
-import {StatusBar} from 'expo-status-bar'
 import {PlatformInfo} from '@bsky.app/expo-bluesky-swiss-army'
 
 import {type Dimensions} from '#/lib/media/types'
-import {useTheme} from '#/alf'
+import {atoms as a, useTheme, web} from '#/alf'
 import {setSystemUITheme} from '#/alf/util/systemUI'
 import {measureThumb} from '#/components/Lightbox/measureThumb'
 import {type Lightbox} from '#/components/Lightbox/state'
 import {useAnalytics} from '#/analytics'
-import {IS_IOS, IS_IPAD, IS_LIQUID_GLASS} from '#/env'
+import {IS_IOS, IS_IPAD, IS_LIQUID_GLASS, IS_WEB} from '#/env'
 import {Footer} from '../chrome/Footer'
 import {Header} from '../chrome/Header'
+import {PagerArrows} from '../chrome/PagerArrows'
+import {SystemBars} from '../chrome/SystemBars'
 import {
   type ImageSource,
   type LightboxTransforms,
   type Transform,
 } from '../types'
 import ImageItem from './ImageItem/ImageItem'
+import PagerView from './PagerView'
 
 type Rect = {x: number; y: number; width: number; height: number}
 /**
@@ -129,11 +130,13 @@ function canAnimate(lightbox: Lightbox): boolean {
 export default function ImageViewRoot({
   lightbox: nextLightbox,
   onRequestClose,
+  onFullyClosed: onFullyClosedProp,
   onPressSave,
   onPressShare,
 }: {
   lightbox: Lightbox | null
   onRequestClose: () => void
+  onFullyClosed?: () => void
   onPressSave: (uri: string, format: string, downloadName?: string) => void
   onPressShare: (uri: string) => void
 }) {
@@ -183,12 +186,13 @@ export default function ImageViewRoot({
     requestIdleCallback(() => {
       void Image.clearMemoryCache()
     })
-  }, [thumbRects])
+    onFullyClosedProp?.()
+  }, [thumbRects, onFullyClosedProp])
 
   useAnimatedReaction(
     () => openProgress.get() === 0,
     (isGone, wasGone) => {
-      if (isGone && !wasGone) {
+      if (isGone && wasGone === false) {
         scheduleOnRN(onFullyClosed)
       }
     },
@@ -290,6 +294,7 @@ function ImageView({
   thumbRects: SharedValue<Record<number, MeasuredDimensions | null>>
 }) {
   const {images, metricsContext, onIndexChange} = lightbox
+  const pagerRef = useRef<React.ComponentRef<typeof PagerView>>(null)
   // Capture at mount: after a rotation remount this is the preserved
   // current index, so the pager re-opens on the same image.
   const [initialImageIndex] = useState(imageIndex)
@@ -391,6 +396,15 @@ function ImageView({
     }
   })
 
+  /*
+   * The DOM has no `box-none`, which React Native Web only knows in styles
+   * that aren't animated. Hidden controls must not take taps.
+   */
+  const webControlsStyle = web({
+    visibility: showControls ? 'visible' : 'hidden',
+    transition: 'visibility 200ms',
+  })
+
   const activeThumbRef = images[imageIndex]?.thumbRef
 
   /**
@@ -463,18 +477,16 @@ function ImageView({
 
   return (
     <Animated.View style={[styles.container, containerStyle]}>
-      <StatusBar
-        animated
-        style="light"
+      <SystemBars
         // the edge effect keeps the status bar legible over a zoomed image
         hidden={(isScaled && !IS_LIQUID_GLASS) || !showControls}
       />
-      <NavigationBar style="light" hidden={false} />
       <Animated.View
         style={[styles.backdrop, backdropStyle]}
         renderToHardwareTextureAndroid
       />
       <PagerView
+        ref={pagerRef}
         scrollEnabled={!isScaled}
         initialPage={initialImageIndex}
         onPageSelected={(e: PagerViewOnPageSelectedEvent) => {
@@ -504,7 +516,7 @@ function ImageView({
         overdrag={true}
         style={styles.pager}>
         {images.map((imageSrc, i) => (
-          <View key={`${i}-${imageSrc.uri}`}>
+          <View key={`${i}-${imageSrc.uri}`} style={web(a.flex_1)}>
             <LightboxImage
               onTap={onTap}
               onZoom={onZoom}
@@ -528,7 +540,7 @@ function ImageView({
       </PagerView>
       <View style={styles.controls} pointerEvents="box-none">
         <Animated.View
-          style={animatedHeaderStyle}
+          style={[animatedHeaderStyle, webControlsStyle]}
           pointerEvents="box-none"
           renderToHardwareTextureAndroid>
           <Header
@@ -546,13 +558,18 @@ function ImageView({
           />
         </Animated.View>
         <Animated.View
-          style={animatedFooterStyle}
+          style={[animatedFooterStyle, webControlsStyle]}
           pointerEvents="box-none"
           renderToHardwareTextureAndroid={!isAltExpanded}>
           <Footer
             altText={images[imageIndex].alt}
             isAltExpanded={isAltExpanded}
             onToggleAltExpanded={() => setIsAltExpanded(e => !e)}
+          />
+          <PagerArrows
+            index={imageIndex}
+            count={images.length}
+            onSelect={index => pagerRef.current?.setPage(index)}
           />
         </Animated.View>
       </View>
@@ -663,7 +680,7 @@ function LightboxImage({
 
     if (isActive && imageAspect && openProgressValue < 1) {
       let thumbRect
-      if (_WORKLET) {
+      if (_WORKLET || IS_WEB) {
         thumbRect = thumbRects.get()[imageIndex]
       } else {
         thumbRect = thumbRectJS
