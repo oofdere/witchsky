@@ -3,6 +3,8 @@ import {StyleSheet} from 'react-native'
 import {
   GestureDetector,
   type PanGesture,
+  PointerType,
+  useCompetingGestures,
   useExclusiveGestures,
   usePanGesture,
   usePinchGesture,
@@ -23,6 +25,7 @@ import {scheduleOnRN} from 'react-native-worklets'
 import {Image} from 'expo-image'
 
 import {ActivityIndicator} from '#/components/ActivityIndicator'
+import {IS_WEB} from '#/env'
 import {
   type Dimensions as ImageDimensions,
   type ImageSource,
@@ -42,6 +45,13 @@ const MIN_SCREEN_ZOOM = 2
 const MAX_ORIGINAL_IMAGE_ZOOM = 2
 
 const initialTransform = createTransform()
+
+/*
+ * On the web a gesture that never began, like a pinch with one finger, keeps
+ * the ones after it waiting, so there the first to activate wins. A tap that
+ * turns into a drag is cancelled either way.
+ */
+const useDragBeforeTap = IS_WEB ? useCompetingGestures : useExclusiveGestures
 
 type Props = {
   imageSrc: ImageSource
@@ -64,6 +74,7 @@ type Props = {
 }
 const ImageItem = ({
   imageSrc,
+  onRequestClose,
   onTap,
   onZoom,
   onLoad,
@@ -263,9 +274,11 @@ const ImageItem = ({
 
   const singleTap = useTapGesture({
     enabled,
-    onDeactivate: () => {
+    onDeactivate: e => {
       'worklet'
-      scheduleOnRN(onTap)
+      // A click beside the controls closes, as on any website.
+      const isClick = IS_WEB && e.pointerType === PointerType.MOUSE
+      scheduleOnRN(isClick ? onRequestClose : onTap)
     },
   })
 
@@ -322,11 +335,12 @@ const ImageItem = ({
 
   const pinchAndPan = useSimultaneousGestures(pinch, pan)
 
-  const composedGesture = useExclusiveGestures(
+  const doubleOrSingleTap = useExclusiveGestures(doubleTap, singleTap)
+
+  const composedGesture = useDragBeforeTap(
     dismissSwipePan,
     pinchAndPan,
-    doubleTap,
-    singleTap,
+    doubleOrSingleTap,
   )
 
   const containerStyle = useAnimatedStyle(() => {
