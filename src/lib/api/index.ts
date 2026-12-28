@@ -238,7 +238,7 @@ export async function post(queryClient: QueryClient, opts: PostOpts) {
   const writes: com.atproto.repo.applyWrites.$InputBody['writes'] = []
   const uris: string[] = []
   const via = IS_WEB
-    ? 'Witchsky Web App'
+    ? 'Witchsky niso'
     : IS_IOS
       ? 'Witchsky for iPhone'
       : 'Witchsky for Android'
