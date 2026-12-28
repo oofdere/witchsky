@@ -1,5 +1,6 @@
 import {useCallback, useRef, useState} from 'react'
 import {Pressable, View} from 'react-native'
+import {GestureDetector} from 'react-native-gesture-handler'
 import {type ModerationOpts} from '@bsky/sdk/moderation'
 import {plural} from '@lingui/core/macro'
 import {useLingui} from '@lingui/react/macro'
@@ -12,9 +13,12 @@ import {useEnableSquareButtons} from '#/state/preferences/enable-square-buttons'
 import {useSession} from '#/state/session'
 import {atoms as a, useTheme} from '#/alf'
 import {MessageContextMenu} from '#/components/dms/MessageContextMenu'
+import {useMessageReplies} from '#/components/dms/MessageReplies'
+import {SwipeToReply} from '#/components/dms/SwipeToReply'
 import {DotGrid3x1_Stroke2_Corner0_Rounded as DotsHorizontalIcon} from '#/components/icons/DotGrid'
 import {EmojiSmile_Stroke2_Corner0_Rounded as EmojiSmileIcon} from '#/components/icons/Emoji'
 import * as Toast from '#/components/Toast'
+import {IS_WEB_TOUCH_DEVICE} from '#/env'
 import {type chat} from '#/lexicons'
 import type * as bsky from '#/types/bsky'
 import {EmojiReactionPicker} from './EmojiReactionPicker'
@@ -42,6 +46,7 @@ export function ActionsWrapper({
   const {t: l} = useLingui()
   const convo = useConvoActive()
   const {currentAccount} = useSession()
+  const {setReply} = useMessageReplies()
   const primaryMember = useMaybeProfileShadow(convo.convo.primaryMember)
   const reactionsAvailable = canReact({
     convoState: convo,
@@ -179,13 +184,25 @@ export function ActionsWrapper({
           }}
         </MessageContextMenu>
       </View>
-      <View
-        style={[
-          {maxWidth: MESSAGE_BUBBLE_MAX_WIDTH},
-          isFromSelf ? a.align_end : a.align_start,
-        ]}>
-        {children}
-      </View>
+      {IS_WEB_TOUCH_DEVICE ? (
+        <SwipeToReply isFromSelf={isFromSelf} onReply={() => setReply(message)}>
+          {swipeGesture => (
+            <GestureDetector gesture={swipeGesture} touchAction="pan-y">
+              <View style={isFromSelf ? a.align_end : a.align_start}>
+                {children}
+              </View>
+            </GestureDetector>
+          )}
+        </SwipeToReply>
+      ) : (
+        <View
+          style={[
+            {maxWidth: MESSAGE_BUBBLE_MAX_WIDTH},
+            isFromSelf ? a.align_end : a.align_start,
+          ]}>
+          {children}
+        </View>
+      )}
     </View>
   )
 }

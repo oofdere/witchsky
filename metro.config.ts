@@ -96,7 +96,11 @@ let config = getSentryExpoConfig(import.meta.dirname, {
     const resolver: CustomResolver = (context, moduleName, platform) => {
       if (
         platform === 'web' &&
-        /^react-native-gesture-handler(\/|$)/.test(moduleName)
+        /^react-native-gesture-handler(\/|$)/.test(moduleName) &&
+        // The chats run the phone app's swipes on the web too.
+        !/[\\/]src[\\/](components[\\/]dms|lib[\\/]custom-animations)[\\/]/.test(
+          context.originModulePath,
+        )
       ) {
         throw new Error(
           `react-native-gesture-handler must not be imported on web (requested from ${context.originModulePath})`,

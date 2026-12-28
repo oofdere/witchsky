@@ -14,7 +14,7 @@ import {scheduleOnRN} from 'react-native-worklets'
 import {useHaptics} from '#/lib/haptics'
 import {getShapeStyle} from '#/lib/shapes'
 import {useEnableSquareButtons} from '#/state/preferences/enable-square-buttons'
-import {atoms as a, tokens, useTheme} from '#/alf'
+import {atoms as a, native, tokens, useTheme, web} from '#/alf'
 import {ArrowCornerDownRight_Stroke2_Corner3_Rounded as ReplyIcon} from '#/components/icons/ArrowCornerDownRight'
 import {MESSAGE_BUBBLE_MAX_WIDTH} from './util'
 
@@ -143,7 +143,13 @@ export function SwipeToReply({
   })
 
   return (
-    <View style={[a.flex_1, a.relative]}>
+    <View
+      style={[
+        a.relative,
+        native(a.flex_1),
+        // On the web the row also has the message's buttons, beside the bubble.
+        web({maxWidth: MESSAGE_BUBBLE_MAX_WIDTH}),
+      ]}>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -171,7 +177,7 @@ export function SwipeToReply({
           leaving the gutter free for the back/scroll gestures. */}
       <Animated.View
         style={[
-          {maxWidth: MESSAGE_BUBBLE_MAX_WIDTH},
+          native({maxWidth: MESSAGE_BUBBLE_MAX_WIDTH}),
           isFromSelf ? a.self_end : a.self_start,
           contentStyle,
         ]}>

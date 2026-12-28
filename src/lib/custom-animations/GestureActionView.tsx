@@ -17,17 +17,23 @@ import {scheduleOnRN} from 'react-native-worklets'
 
 import {useHaptics} from '#/lib/haptics'
 import {atoms as a} from '#/alf'
+import {IS_WEB_TOUCH_DEVICE} from '#/env'
 import {type GestureActions} from './GestureActionView.shared'
 
 const ICON_SIZE = 32
 
-export function GestureActionView({
-  children,
-  actions,
-}: {
+type Props = {
   children: React.ReactNode
   actions: GestureActions
-}) {
+}
+
+export function GestureActionView(props: Props) {
+  // A mouse has the menu, and selects text by dragging.
+  if (!IS_WEB_TOUCH_DEVICE) return props.children
+  return <SwipeableView {...props} />
+}
+
+function SwipeableView({children, actions}: Props) {
   if (
     (actions.leftSecond && !actions.leftFirst) ||
     (actions.rightSecond && !actions.rightFirst)
@@ -285,7 +291,7 @@ export function GestureActionView({
   })
 
   return (
-    <GestureDetector gesture={panGesture}>
+    <GestureDetector gesture={panGesture} touchAction="pan-y">
       <View onLayout={evt => containerWidth.set(evt.nativeEvent.layout.width)}>
         <Animated.View style={[a.absolute, a.inset_0, animatedBackgroundStyle]}>
           <View
