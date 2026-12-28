@@ -75,7 +75,7 @@ export function saveRecovery(
   try {
     /*
      * The web picker and clipboard supply data URLs. Even a few images can
-     * fill sessionStorage, blocking every later edit (including alt text).
+     * fill the storage, blocking every later edit (including alt text).
      * Keep only this snapshot's URLs alive and reuse their IndexedDB keys.
      */
     const nextKeys = new Map<string, string>()
@@ -113,7 +113,7 @@ export function saveRecovery(
     }
     mediaKeys = nextKeys
     snapshot = saved
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
+    getStorage().setItem(STORAGE_KEY, JSON.stringify(saved))
     for (const [url, key] of nextKeys) {
       if (mediaCopies.has(key)) continue
       mediaCopies.add(key)
@@ -150,7 +150,7 @@ export function clearRecovery(_did: string): void {
   ownedUrls.clear()
   fileUrls = new WeakMap()
   try {
-    sessionStorage.removeItem(STORAGE_KEY)
+    getStorage().removeItem(STORAGE_KEY)
     if (saved) {
       void del(saved.id, mediaStore).catch(error => {
         logger.error('Failed to clear composer media', {safeMessage: error})
@@ -161,9 +161,20 @@ export function clearRecovery(_did: string): void {
   }
 }
 
+/**
+ * A tab keeps its own draft for as long as it lives. An app in a window of its
+ * own, such as one installed on a phone, is closed at any time and starts with
+ * an empty session.
+ */
+function getStorage() {
+  return globalThis.matchMedia?.('(display-mode: standalone)').matches
+    ? localStorage
+    : sessionStorage
+}
+
 function readSnapshot(): Snapshot | undefined {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = getStorage().getItem(STORAGE_KEY)
     if (!raw) return undefined
     const saved = JSON.parse(raw) as Snapshot
     if (typeof saved.id === 'string' && typeof saved.raw === 'string') {

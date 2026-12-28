@@ -561,6 +561,37 @@ it('does not resurrect a cleared composition when a media copy finishes', async 
   expect(await reloadedTab().readRecovery('alice')).toBeUndefined()
 })
 
+it('outlives the session of an app in a window of its own', async () => {
+  const kept = new Map<string, string>()
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+      removeItem: (key: string) => kept.delete(key),
+    },
+  })
+  Object.defineProperty(globalThis, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query === '(display-mode: standalone)',
+    }),
+  })
+  try {
+    saveRecovery('alice', {activeAccountDid: 'alice'}, composition('unsent'))
+    mockSessionStorage.clear()
+    expect(
+      (await reloadedTab().readRecovery('alice'))?.state.thread.posts[0]
+        .richtext.text,
+    ).toBe('unsent')
+    clearRecovery('alice')
+    expect(kept.size).toBe(0)
+  } finally {
+    Reflect.deleteProperty(globalThis, 'localStorage')
+    Reflect.deleteProperty(globalThis, 'matchMedia')
+  }
+})
+
 it('keeps the composer usable if browser storage is unavailable', async () => {
   jest.spyOn(sessionStorage, 'setItem').mockImplementation(() => {
     throw new Error('quota exceeded')
