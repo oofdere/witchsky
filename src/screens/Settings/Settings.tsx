@@ -96,6 +96,7 @@ import {IS_INTERNAL, IS_IOS, IS_NATIVE} from '#/env'
 import {useActorStatus} from '#/features/liveNow'
 import {useActiveThemeUpdate} from '#/features/themes/api'
 import {type app} from '#/lexicons'
+import {NisoDeveloperSettings} from '#/niso/DeveloperSettings'
 import {device, useStorage} from '#/storage'
 import {useActivitySubscriptionsNudged} from '#/storage/hooks/activity-subscriptions-nudged'
 import {useDevMode} from '#/storage/hooks/dev-mode'
@@ -531,6 +532,7 @@ export function SettingsScreen({}: Props) {
               <Trans>About</Trans>
             </SettingsList.ItemText>
           </SettingsList.LinkItem>
+          <NisoDeveloperSettings />
           <SettingsList.Divider />
           <SettingsList.PressableItem
             destructive

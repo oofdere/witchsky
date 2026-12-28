@@ -71,6 +71,8 @@ export type Device = {
   copyShareLinks?: boolean
   devMode: boolean
   demoMode: boolean
+  /** Which views niso draws over the page. */
+  nisoViews?: string[]
 
   // deer
   deerGateCache: string

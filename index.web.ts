@@ -4,7 +4,9 @@ import '#/platform/polyfills'
 import {registerRootComponent} from 'expo'
 
 import App from '#/App'
+import {showChosenNisoViews} from '#/niso/views'
 
+showChosenNisoViews()
 registerRootComponent(App)
 
 if (!__DEV__ && 'serviceWorker' in navigator) {
