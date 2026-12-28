@@ -6,6 +6,7 @@ const domTests = [
   '<rootDir>/src/components/Post/Embed/VideoEmbed/VideoEmbedInner/web-controls/VideoControls.web.test.tsx',
   '<rootDir>/src/lib/routes/pasteLink.test.ts',
   '<rootDir>/src/view/com/pager/TabBar.web.test.tsx',
+  '<rootDir>/src/env/index.web.test.ts',
   '<rootDir>/src/components/Post/Embed/VideoEmbed/VideoEmbedInner/web-controls/usePictureInPicture.test.tsx',
   '<rootDir>/src/features/keyboardShortcuts/postNavigation.web.test.ts',
   '<rootDir>/src/features/keyboardShortcuts/overlayNavigation.web.test.ts',

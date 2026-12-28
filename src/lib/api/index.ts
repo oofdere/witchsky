@@ -41,7 +41,7 @@ import {
   type PostDraft,
   type ThreadDraft,
 } from '#/view/com/composer/state/composer'
-import {IS_IOS, IS_WEB} from '#/env'
+import {IS_IOS, IS_NISO, IS_WEB} from '#/env'
 import {makeEventUrl} from '#/features/events/url'
 import {app, chat, com} from '#/lexicons'
 import * as bsky from '#/types/bsky'
@@ -237,11 +237,13 @@ export async function post(queryClient: QueryClient, opts: PostOpts) {
   const did = opts.pdsClient.assertDid
   const writes: com.atproto.repo.applyWrites.$InputBody['writes'] = []
   const uris: string[] = []
-  const via = IS_WEB
+  const via = IS_NISO
     ? 'Witchsky niso'
-    : IS_IOS
-      ? 'Witchsky for iPhone'
-      : 'Witchsky for Android'
+    : IS_WEB
+      ? 'Witchsky Web App'
+      : IS_IOS
+        ? 'Witchsky for iPhone'
+        : 'Witchsky for Android'
 
   let now = new Date()
   let tid: TID | undefined

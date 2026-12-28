@@ -48,6 +48,7 @@ export const IS_IPAD: boolean = Platform.OS === 'ios' && Platform.isPad
 export const IS_ANDROID: boolean = Platform.OS === 'android'
 export const IS_NATIVE: boolean = true
 export const IS_WEB: boolean = false
+export const IS_NISO: boolean = false
 
 /**
  * Web-specific platform detection

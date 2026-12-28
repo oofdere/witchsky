@@ -33,6 +33,11 @@ export const IS_IPAD: boolean = false
 export const IS_ANDROID: boolean = false
 export const IS_NATIVE: boolean = false
 export const IS_WEB: boolean = true
+/**
+ * Whether the web build runs in niso, whose user agent no browser has. Ask for
+ * this only to say where the app runs. Features are to be detected.
+ */
+export const IS_NISO: boolean = / niso\/\S+$/.test(navigator.userAgent)
 
 /**
  * Web-specific platform detection
