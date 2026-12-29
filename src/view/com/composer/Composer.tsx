@@ -139,7 +139,7 @@ import {
   useRegisterComposerHandle,
 } from '#/state/shell/composer'
 import {type ComposerOpts, type OnPostSuccessData} from '#/state/shell/composer'
-import {saveRecovery} from '#/state/shell/composer/recovery'
+import {clearRecovery, saveRecovery} from '#/state/shell/composer/recovery'
 import {
   AltTextEditorsProvider,
   getMissingAltTextKeys,
@@ -1665,6 +1665,8 @@ export const ComposePost = ({
         tidSuffix,
       })
       postUri = result.uris[0]
+      // It is out, so it must not come back should the app be closed right now.
+      clearRecovery(currentDid)
       if (result.poll) {
         ax.metric('composer:poll:publish', {
           optionCount: result.poll.optionCount,
