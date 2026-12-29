@@ -44,35 +44,30 @@ export function useSwipeBetweenPages({
   onStart: () => void
   onProgress: (page: number) => void
   onSettle: (page: number) => void
-  onEnd: (page: number) => void
+  /** `putBack` undoes what the finger did to the pages, and has to be called. */
+  onEnd: (page: number, putBack: () => void) => void
   onPullPastFirst: () => void
 }) {
   const start = useEffectEvent((pages: HTMLElement): Drag => {
-    const scrollY = window.scrollY
-    const parts: Part[] = []
-    for (const offset of [0, -1, 1]) {
-      const page = pages.children[selectedPage + offset] as
-        HTMLElement | undefined
-      if (!page) continue
-      const css = page.style.cssText
-      if (offset !== 0) {
-        const top = scrollY - getScrollY(selectedPage + offset)
-        Object.assign(page.style, {
-          display: 'flex',
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: top + 'px',
-        })
-      }
-      parts.push({offset, page, css, slides: getSlides(page)})
-    }
-    for (const {column} of parts.flatMap(part => part.slides)) {
-      column.style.overflowX = 'clip'
-    }
+    const page = pages.children[selectedPage] as HTMLElement
+    const part = getPart(page, 0)
+    const width = part.slides[0]?.width ?? pages.clientWidth
     onStart()
-    const width = parts[0].slides[0]?.width ?? pages.clientWidth
-    return {from: selectedPage, width, dx: 0, parts}
+    return {from: selectedPage, width, dx: 0, parts: [part]}
+  })
+  /** Showing a page lays all of it out, so only the one that's pulled in is. */
+  const show = useEffectEvent((pages: HTMLElement, offset: number) => {
+    const page = pages.children[selectedPage + offset] as
+      HTMLElement | undefined
+    if (!page) return
+    const top = window.scrollY - getScrollY(selectedPage + offset)
+    return getPart(page, offset, {
+      display: 'flex',
+      position: 'absolute',
+      left: '0',
+      right: '0',
+      top: top + 'px',
+    })
   })
   const progress = useEffectEvent(onProgress)
   const settle = useEffectEvent(onSettle)
@@ -129,8 +124,13 @@ export function useSwipeBetweenPages({
       samples.push({x: e.clientX, time: e.timeStamp})
 
       drag.dx = e.clientX - finger.x
-      const towards = drag.dx < 0 ? 1 : -1
-      const canTurn = drag.parts.some(part => part.offset === towards)
+      const towards = -Math.sign(drag.dx)
+      let canTurn = drag.parts.some(part => part.offset === towards)
+      if (!canTurn) {
+        const part = show(pages, towards)
+        if (part) drag.parts.push(part)
+        canTurn = !!part
+      }
       const shown = canTurn ? drag.dx : drag.dx * 0.3
       place(drag, shown)
       progress(canTurn ? drag.from - shown / drag.width : drag.from)
@@ -162,8 +162,7 @@ export function useSwipeBetweenPages({
       finishSettling = () => {
         clearTimeout(timeout)
         finishSettling = undefined
-        clear()
-        end(to)
+        end(to, clear)
         if (isTurned && from === 0 && towards === -1) pullPastFirst()
       }
     }
@@ -181,6 +180,18 @@ export function useSwipeBetweenPages({
       pages.removeEventListener('pointercancel', onPointerEnd)
     }
   }, [pagesRef, settleDuration, settleEasing])
+}
+
+function getPart(
+  page: HTMLElement,
+  offset: number,
+  style?: Partial<CSSStyleDeclaration>,
+): Part {
+  const css = page.style.cssText
+  Object.assign(page.style, style)
+  const slides = getSlides(page)
+  for (const {column} of slides) column.style.overflowX = 'clip'
+  return {offset, page, css, slides}
 }
 
 /**

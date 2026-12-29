@@ -70,7 +70,7 @@ export function Pager({
   const dragState = useSharedValue<'idle' | 'dragging' | 'settling'>('idle')
 
   const onTabBarSelect = useCallback(
-    (index: number) => {
+    (index: number, putBack?: () => void) => {
       const scrollY = window.scrollY
       // We want to determine if the tabbar is already "sticking" at the top (in which
       // case we should preserve and restore scroll), or if it is somewhere below in the
@@ -87,6 +87,8 @@ export function Pager({
       } else {
         scrollYs.current[selectedPage] = null
       }
+      // Only now, as measuring in between would lay the new page out twice.
+      putBack?.()
       flushSync(() => {
         setSelectedPage(index)
         onPageSelected?.(index)
@@ -141,8 +143,9 @@ export function Pager({
         }),
       )
     },
-    onEnd: index => {
-      if (index !== selectedPage) onTabBarSelect(index)
+    onEnd: (index, putBack) => {
+      if (index === selectedPage) putBack()
+      else onTabBarSelect(index, putBack)
       setDragState('idle')
     },
     onPullPastFirst: () => setDrawerOpen(true),
