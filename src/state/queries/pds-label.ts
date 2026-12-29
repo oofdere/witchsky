@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useSyncExternalStore} from 'react'
 
-import {type PdsProfilePriority} from '#/state/pds-viewability'
+import {usePdsViewabilityStore} from '#/state/pds-viewability'
 import {useFaviconService} from '#/state/preferences/favicon-service'
 import {
   getFaviconServiceUrl,
@@ -16,30 +16,31 @@ import {
 
 export {getPdsFallbackFaviconUrl, isBridgedPdsUrl, isBskyPdsUrl}
 
-export function usePdsLabelQuery(
-  did: string | undefined,
-  priority: PdsProfilePriority,
-) {
-  const enabled = !!did && priority !== 'off'
+/**
+ * Asks for the label once the profile gets near the viewport. That happens
+ * outside of rendering, so only an answer draws the badge again.
+ */
+export function usePdsLabelQuery(did: string | undefined) {
+  const store = usePdsViewabilityStore()
   const subscribe = useCallback(
     (listener: () => void) =>
-      enabled && did ? subscribePdsLabel(did, listener) : () => {},
-    [did, enabled],
-  )
-  const getSnapshot = useCallback(
-    () => (did ? getPdsLabelSnapshot(did) : getPdsLabelSnapshot('')),
+      did ? subscribePdsLabel(did, listener) : () => {},
     [did],
   )
+  const getSnapshot = useCallback(() => getPdsLabelSnapshot(did ?? ''), [did])
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
   useEffect(() => {
-    if (enabled) {
-      requestPdsLabel(
-        did as `did:${string}:${string}`,
-        priority === 'visible' ? 'visible' : 'near',
-      )
+    if (!did) return
+    const request = () => {
+      const priority = store ? store.getPriority(did) : 'visible'
+      if (priority !== 'off') {
+        requestPdsLabel(did as `did:${string}:${string}`, priority)
+      }
     }
-  }, [did, enabled, priority])
+    request()
+    return store?.subscribe(did, request)
+  }, [did, store])
 
   return snapshot
 }

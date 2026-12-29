@@ -6,7 +6,6 @@ import {isCakeDay} from '#/lib/cake-day'
 import {HITSLOP_20} from '#/lib/constants'
 import {useProfileShadow} from '#/state/cache/profile-shadow'
 import {type Shadow} from '#/state/cache/types'
-import {usePdsProfilePriority} from '#/state/pds-viewability'
 import {useDeerVerification} from '#/state/preferences/deer-verification'
 import {
   usePdsLabelEnabled,
@@ -121,10 +120,8 @@ export function ProfileBadgesFromProfileShadow({
     !!shadowed.handle && shadowed.handle.endsWith('.bsky.social')
   const shouldShowPdsCandidate =
     pdsLabelEnabled && !(hideBskyPds && isBskyHandle)
-  const pdsProfilePriority = usePdsProfilePriority(shadowed.did)
   const {data: pdsData, isLoading: isPdsLoading} = usePdsLabelQuery(
     shouldShowPdsCandidate ? shadowed.did : undefined,
-    pdsProfilePriority,
   )
   const pdsFaviconUrl = usePdsFaviconUrl(
     pdsData && !pdsData.isBsky && !pdsData.isBridged

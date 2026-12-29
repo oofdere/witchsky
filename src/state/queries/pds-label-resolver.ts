@@ -353,16 +353,21 @@ export function requestPdsLabel(
   }
 
   state.lastAccessed = now
-  state.snapshot = {...state.snapshot, isLoading: true}
-  notifyLabelListeners(did)
+  // Without data the badge looks the same, loading or not.
+  if (state.snapshot.data) {
+    state.snapshot = {...state.snapshot, isLoading: true}
+    notifyLabelListeners(did)
+  }
 
   state.promise = resolvePdsLabel(did, priority)
     .then(data => {
-      state.snapshot = {data, isLoading: false}
+      state.snapshot = data ? {data, isLoading: false} : EMPTY_SNAPSHOT
       state.resolvedAt = Date.now()
     })
     .catch(() => {
-      state.snapshot = {...state.snapshot, isLoading: false}
+      state.snapshot = state.snapshot.data
+        ? {...state.snapshot, isLoading: false}
+        : EMPTY_SNAPSHOT
     })
     .finally(() => {
       state.promise = undefined

@@ -1,10 +1,4 @@
-import {
-  createContext,
-  type PropsWithChildren,
-  useCallback,
-  useContext,
-  useSyncExternalStore,
-} from 'react'
+import {createContext, type PropsWithChildren, useContext} from 'react'
 
 type Listener = () => void
 
@@ -72,16 +66,6 @@ export function PdsViewabilityProvider({
  * Profiles outside a virtualized feed resolve immediately. Inside a feed, a
  * profile is queued speculatively near the viewport and promoted when visible.
  */
-export function usePdsProfilePriority(did: string): PdsProfilePriority {
-  const store = useContext(PdsViewabilityContext)
-  const subscribe = useCallback(
-    (listener: Listener) => store?.subscribe(did, listener) ?? (() => {}),
-    [did, store],
-  )
-  const getSnapshot = useCallback(
-    () => store?.getPriority(did) ?? 'visible',
-    [did, store],
-  )
-
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+export function usePdsViewabilityStore() {
+  return useContext(PdsViewabilityContext)
 }
