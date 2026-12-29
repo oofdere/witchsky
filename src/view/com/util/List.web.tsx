@@ -27,6 +27,7 @@ import {useIsWithinSplitView} from '#/screens/Messages/components/splitView/cont
 import {useTheme, web} from '#/alf'
 import * as Layout from '#/components/Layout'
 import {useAnalytics} from '#/analytics'
+import {RowStateContext} from './RowState'
 import {useListVirtualizer} from './useListVirtualizer.web'
 import {useRowsInParts} from './useRowsInParts.web'
 
@@ -194,6 +195,8 @@ function ListImpl<ItemT>(
     },
     [],
   )
+
+  const [rowStates] = useState(() => new Map<string, Map<string, boolean>>())
 
   // --- virtualization ---
   const [isInsideVisibleTree, setIsInsideVisibleTree] = useState(false)
@@ -466,6 +469,7 @@ function ListImpl<ItemT>(
                     onItemSeen={onItemSeen}
                     registerRowNode={registerRowNode}
                     observeRow={observeRow}
+                    rowStates={rowStates}
                   />
                 )
               })}
@@ -773,6 +777,7 @@ let Row = function RowImpl<ItemT>({
   onItemSeen,
   registerRowNode,
   observeRow,
+  rowStates,
 }: {
   rowKey: string
   item: ItemT
@@ -784,6 +789,7 @@ let Row = function RowImpl<ItemT>({
   onItemSeen: ListProps<ItemT>['onItemSeen']
   registerRowNode: (index: number, node: HTMLElement | null) => void
   observeRow: ((key: string, node: HTMLElement | null) => void) | undefined
+  rowStates: Map<string, Map<string, boolean>>
 }): React.ReactNode {
   const rowRef = useRef(null)
   const intersectionTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -865,21 +871,30 @@ let Row = function RowImpl<ItemT>({
     }
   }, [rowKey, observeRow])
 
+  const [rowState] = useState(() => {
+    const state = rowStates.get(rowKey) ?? new Map<string, boolean>()
+    rowStates.set(rowKey, state)
+    return state
+  })
+
   if (!renderItem) {
     return null
   }
 
   return (
-    <View
-      ref={rowRef}
-      // @ts-expect-error web only, for the tooltip rule in style.css
-      dataSet={{listRow: ''}}>
-      {renderItem({
-        item,
-        index,
-        separators: null as unknown as ListRenderItemInfo<ItemT>['separators'],
-      })}
-    </View>
+    <RowStateContext.Provider value={rowState}>
+      <View
+        ref={rowRef}
+        // @ts-expect-error web only, for the tooltip rule in style.css
+        dataSet={{listRow: ''}}>
+        {renderItem({
+          item,
+          index,
+          separators:
+            null as unknown as ListRenderItemInfo<ItemT>['separators'],
+        })}
+      </View>
+    </RowStateContext.Provider>
   )
 }
 Row = memo(Row) as <ItemT>(props: {
@@ -893,6 +908,7 @@ Row = memo(Row) as <ItemT>(props: {
   onItemSeen: ListProps<ItemT>['onItemSeen']
   registerRowNode: (index: number, node: HTMLElement | null) => void
   observeRow: ((key: string, node: HTMLElement | null) => void) | undefined
+  rowStates: Map<string, Map<string, boolean>>
 }) => React.ReactNode
 
 /**

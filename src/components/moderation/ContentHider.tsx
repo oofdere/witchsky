@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react'
+import {useMemo} from 'react'
 import {type StyleProp, View, type ViewStyle} from 'react-native'
 import Animated, {FadeIn, LinearTransition} from 'react-native-reanimated'
 import {type ModerationUI} from '@bsky/sdk/moderation'
@@ -16,6 +16,7 @@ import {SHARP_CORNERS} from '#/lib/shapes'
 import {sanitizeDisplayName} from '#/lib/strings/display-names'
 import {useLabelDefinitions} from '#/state/preferences'
 import {useEnableSquareButtons} from '#/state/preferences/enable-square-buttons'
+import {useRowState} from '#/view/com/util/RowState'
 import {atoms as a, native, useBreakpoints, useTheme, web} from '#/alf'
 import {Button} from '#/components/Button'
 import {
@@ -78,12 +79,19 @@ function ContentHiderActive({
   const t = useTheme()
   const {t: l} = useLingui()
   const {gtMobile} = useBreakpoints()
-  const [override, setOverride] = useState(false)
   const control = useModerationDetailsDialogControl()
   const {labelDefs} = useLabelDefinitions()
   const globalLabelStrings = useGlobalLabelStrings()
   const {i18n} = useLingui()
   const blur = modui?.blurs[0]
+  const [override, setOverride] = useRowState(
+    [
+      'revealed',
+      testID,
+      blur?.type,
+      blur?.type === 'label' ? blur.label.uri + blur.label.val : undefined,
+    ].join(' '),
+  )
   const desc = useModerationCauseDescription(blur)
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization -- restored memoization
