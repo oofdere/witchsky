@@ -705,8 +705,8 @@ function ComposeBtn({minimal}: {minimal: boolean}) {
   const enableSquareButtons = useEnableSquareButtons()
 
   const getProfileHandle = async () => {
-    const routes = getState()?.routes
-    const currentRoute = routes?.[routes?.length - 1]
+    const state = getState()
+    const currentRoute = state?.routes[state.index]
 
     if (currentRoute?.name === 'Profile') {
       let handle: string | undefined = (

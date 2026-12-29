@@ -6,7 +6,7 @@ import {sanitizeUrl} from '@braintree/sanitize-url'
 import {msg, plural} from '@lingui/core/macro'
 import {useLingui} from '@lingui/react'
 import {Trans} from '@lingui/react/macro'
-import {StackActions, useNavigationState} from '@react-navigation/native'
+import {useNavigationState} from '@react-navigation/native'
 
 import {useHideBottomBarBorder} from '#/lib/hooks/useHideBottomBarBorder'
 import {useMinimalShellFooterTransform} from '#/lib/hooks/useMinimalShellTransform'
@@ -518,7 +518,7 @@ function TouchNavItem({
 
     if (isOnDifferentProfile) {
       // @ts-ignore we're not able to type check on this one -prf
-      navigation.dispatch(StackActions.push(resolvedRouteName, params))
+      navigation.navigate(resolvedRouteName, params, {pop: true})
     } else {
       const state = navigation.getState()
       const tabState = getTabState(state, resolvedRouteName)

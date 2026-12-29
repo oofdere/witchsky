@@ -30,9 +30,9 @@ export type NavigationProp<
 
 export function getTabNavigationAction(tab: SidebarTab, profileName = 'me') {
   if (tab === 'MyProfile') {
-    return CommonActions.navigate('Profile', {name: profileName})
+    return CommonActions.navigate('Profile', {name: profileName}, {pop: true})
   }
-  return CommonActions.navigate(tab)
+  return CommonActions.navigate(tab, undefined, {pop: true})
 }
 
 export function getTabResetAction(tab: SidebarTab, profileName = 'me') {

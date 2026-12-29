@@ -45,6 +45,7 @@ import {useWebScrollRestoration} from '#/lib/hooks/useWebScrollRestoration'
 import {moderationPushDestination} from '#/lib/notifications/moderation'
 import {useCallOnce} from '#/lib/once'
 import {getCurrentRoute, getTabState, TabState} from '#/lib/routes/helpers'
+import {keepTabs} from '#/lib/routes/keepTabs'
 import {getNavigationActionFromPath, LINKING} from '#/lib/routes/linking'
 import {
   getCommonNavigationAction,
@@ -1297,6 +1298,7 @@ const FlatNavigator = ({
   return (
     <Flat.Navigator
       layout={layout}
+      UNSTABLE_router={keepTabs}
       screenListeners={screenListeners}
       screenOptions={screenOptions(t)}>
       <Flat.Screen
