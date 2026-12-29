@@ -197,7 +197,7 @@ function OAuthLoginFields({
     Keyboard.dismiss()
     setError('')
 
-    const identifier = identifierValueRef.current.trim()
+    const identifier = identifierValueRef.current.trim().replace(/^@/, '')
 
     if (!identifier) {
       setError(l`Please enter your username or handle`)
