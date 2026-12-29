@@ -49,6 +49,7 @@ export const init = Promise.resolve()
  */
 export const DEFAULT_FEATURE_VALUES: Partial<Record<Features, boolean>> = {
   [Features.PostViewCountsEnable]: true,
+  [Features.WebListVirtualizationEnable]: true,
 }
 
 features.setForcedFeatures(new Map(Object.entries(DEFAULT_FEATURE_VALUES)))
