@@ -17,7 +17,7 @@ import {flushSync} from 'react-dom'
 
 import {s} from '#/lib/styles'
 import {useSetDrawerOpen} from '#/state/shell/drawer-open'
-import {atoms as a, web} from '#/alf'
+import {atoms as a} from '#/alf'
 import {useSwipeBetweenPages} from './useSwipeBetweenPages.web'
 
 const SETTLE_DURATION = 220
@@ -162,7 +162,7 @@ export function Pager({
       })}
       <View
         ref={pagesRef as unknown as React.Ref<React.ComponentRef<typeof View>>}
-        style={[a.flex_1, web({touchAction: 'pan-y pinch-zoom'})]}>
+        style={a.flex_1}>
         {Children.map(children, (child, i) => (
           <View
             style={selectedPage === i ? a.flex_1 : a.hidden}

@@ -78,6 +78,12 @@ export function useSwipeBetweenPages({
     const pages = pagesRef.current
     if (!pages) return
 
+    // While zoomed in, a sideways finger moves the view instead.
+    const onZoom = () => {
+      pages.style.touchAction = isZoomedIn() ? '' : 'pan-y pinch-zoom'
+    }
+    onZoom()
+
     let finger: {id: number; x: number; y: number} | undefined
     let touched: Sample = {x: 0, time: 0}
     let samples: Sample[] = []
@@ -99,7 +105,7 @@ export function useSwipeBetweenPages({
     const onPointerDown = (e: PointerEvent) => {
       finishSettling?.()
       finger = undefined
-      if (e.pointerType !== 'touch' || !e.isPrimary) return
+      if (e.pointerType !== 'touch' || !e.isPrimary || isZoomedIn()) return
       if (scrollsSideways(e.target as HTMLElement, pages)) return
       finger = {id: e.pointerId, x: e.clientX, y: e.clientY}
       touched = {x: e.clientX, time: e.timeStamp}
@@ -167,6 +173,7 @@ export function useSwipeBetweenPages({
       }
     }
 
+    window.visualViewport?.addEventListener('resize', onZoom)
     pages.addEventListener('pointerdown', onPointerDown)
     pages.addEventListener('pointermove', onPointerMove)
     pages.addEventListener('pointerup', onPointerEnd)
@@ -174,12 +181,17 @@ export function useSwipeBetweenPages({
     return () => {
       finishSettling?.()
       clear()
+      window.visualViewport?.removeEventListener('resize', onZoom)
       pages.removeEventListener('pointerdown', onPointerDown)
       pages.removeEventListener('pointermove', onPointerMove)
       pages.removeEventListener('pointerup', onPointerEnd)
       pages.removeEventListener('pointercancel', onPointerEnd)
     }
   }, [pagesRef, settleDuration, settleEasing])
+}
+
+function isZoomedIn() {
+  return (window.visualViewport?.scale ?? 1) > 1
 }
 
 function getPart(
