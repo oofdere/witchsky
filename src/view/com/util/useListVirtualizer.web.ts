@@ -9,6 +9,11 @@ const OVERSCAN = 1.5
  * edges, in viewports, so scrolling re-renders in chunks rather than per row.
  */
 const MIN_OVERSCAN = 0.5
+/** The same two on the side the user scrolls towards, so pictures have time to load. */
+const OVERSCAN_AHEAD = 3
+const MIN_OVERSCAN_AHEAD = 2
+/** How far the user has to scroll back before that side changes, in viewports. */
+const TURN = 0.25
 const HEIGHT_CACHE_LIMIT = 5000
 
 /**
@@ -195,6 +200,8 @@ export function useListVirtualizer({
     top: number
     scrollPos: number
   } | null>(null)
+  /** Which way the user scrolls, and the furthest they got that way. */
+  const headingRef = useRef({down: false, up: false, furthest: 0})
   const recomputeFrameRef = useRef<number | null>(null)
   useLayoutEffect(() => {
     keysRef.current = keys
@@ -288,6 +295,20 @@ export function useListVirtualizer({
     const viewTop = viewport.top - listTop
     const viewBottom = viewport.bottom - listTop
 
+    const heading = headingRef.current
+    const {scrollPos} = viewport
+    const turn = viewportHeight * TURN
+    if (scrollPos > heading.furthest + (heading.down ? 0 : turn)) {
+      headingRef.current = {down: true, up: false, furthest: scrollPos}
+    } else if (scrollPos < heading.furthest - (heading.up ? 0 : turn)) {
+      headingRef.current = {down: false, up: true, furthest: scrollPos}
+    }
+    const {down, up} = headingRef.current
+    const minAbove = viewportHeight * (up ? MIN_OVERSCAN_AHEAD : MIN_OVERSCAN)
+    const minBelow = viewportHeight * (down ? MIN_OVERSCAN_AHEAD : MIN_OVERSCAN)
+    const above = viewportHeight * (up ? OVERSCAN_AHEAD : OVERSCAN)
+    const below = viewportHeight * (down ? OVERSCAN_AHEAD : OVERSCAN)
+
     const current = rangeRef.current
     setRange(prev => {
       if (prev) {
@@ -296,14 +317,14 @@ export function useListVirtualizer({
         const coveredBottom =
           current.end === count ? Infinity : offsets[current.end]
         if (
-          coveredTop <= viewTop - viewportHeight * MIN_OVERSCAN &&
-          coveredBottom >= viewBottom + viewportHeight * MIN_OVERSCAN
+          coveredTop <= viewTop - minAbove &&
+          coveredBottom >= viewBottom + minBelow
         ) {
           return prev
         }
       }
-      const targetTop = viewTop - viewportHeight * OVERSCAN
-      const targetBottom = viewBottom + viewportHeight * OVERSCAN
+      const targetTop = viewTop - above
+      const targetBottom = viewBottom + below
       let nextStart = 0
       while (nextStart < count && offsets[nextStart + 1] <= targetTop) {
         nextStart++
