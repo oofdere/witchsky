@@ -1,23 +1,36 @@
 import {createContext, useContext, useState} from 'react'
 
-export const RowStateContext = createContext<Map<string, boolean> | null>(null)
+/** What a row keeps, by name. */
+export type RowState = Map<string, {current: unknown}>
+
+export const RowStateContext = createContext<RowState | null>(null)
 
 /**
- * A switch that a list row keeps when the row leaves the page and comes back,
- * for what the user opened in it. Outside of a list it is plain state.
+ * A ref that a list row keeps when the row leaves the page and comes back.
+ * Outside of a list it is a plain ref.
  */
+export function useRowRef<T>(name: string, initial: T): {current: T} {
+  const row = useContext(RowStateContext)
+  const [ref] = useState(() => {
+    const kept = row?.get(name) ?? {current: initial}
+    row?.set(name, kept)
+    return kept as {current: T}
+  })
+  return ref
+}
+
+/** The same for a switch, for what the user opened in the row. */
 export function useRowState(
   name: string,
 ): [boolean, (value: boolean | ((prev: boolean) => boolean)) => void] {
-  const kept = useContext(RowStateContext)
-  const [value, setValue] = useState(() => kept?.get(name) ?? false)
+  const kept = useRowRef(name, false)
+  const [value, setValue] = useState(kept.current)
 
   return [
     value,
     next => {
-      const result = typeof next === 'function' ? next(value) : next
-      kept?.set(name, result)
-      setValue(result)
+      kept.current = typeof next === 'function' ? next(value) : next
+      setValue(kept.current)
     },
   ]
 }

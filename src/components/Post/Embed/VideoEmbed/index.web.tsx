@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from 'react'
@@ -17,6 +18,7 @@ import {
   sendVideoWatchSegment,
 } from '#/lib/media/video/feedFeedback'
 import {ErrorBoundary} from '#/view/com/util/ErrorBoundary'
+import {useRowRef} from '#/view/com/util/RowState'
 import {atoms as a, useTheme} from '#/alf'
 import {useFullscreen} from '#/components/hooks/useFullscreen'
 import {ConstrainedImage} from '#/components/images/AutoSizedImage'
@@ -73,7 +75,10 @@ function VideoEmbedInner({embed, post}: VideoEmbedProps) {
   const [onScreen, setOnScreen] = useState(false)
   const [meaningfullyVisible, setMeaningfullyVisible] = useState(false)
   const [isFullscreen] = useFullscreen()
-  const lastKnownTime = useRef<number | undefined>(undefined)
+  const lastKnownTime = useRowRef<number | undefined>(
+    'time ' + embed.playlist,
+    undefined,
+  )
   const impressionTrackedRef = useRef(false)
   const playbackStartTrackedRef = useRef(false)
   const ax = useAnalytics()
@@ -398,6 +403,10 @@ function ViewportObserver({
       if (frame) cancelAnimationFrame(frame)
     }
   }, [nearScreen, isFullscreen, sendPosition])
+
+  // A video whose post left the page isn't in the way of others any more.
+  const leave = useEffectEvent(() => sendPosition(Infinity))
+  useEffect(() => () => leave(), [])
 
   // In case scrolling hasn't started yet, send up the position
   useEffect(() => {

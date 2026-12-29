@@ -333,6 +333,18 @@ export function useListVirtualizer({
       while (nextEnd < count && offsets[nextEnd] < targetBottom) {
         nextEnd++
       }
+      // A video in fullscreen or in the floating window ends with its row.
+      const video =
+        document.fullscreenElement ?? document.pictureInPictureElement
+      const videoRow = video
+        ? currentKeys.findIndex(key =>
+            keyToNodeRef.current.get(key)?.contains(video),
+          )
+        : -1
+      if (videoRow !== -1) {
+        nextStart = Math.min(nextStart, videoRow)
+        nextEnd = Math.max(nextEnd, videoRow + 1)
+      }
       if (
         prev &&
         current.start === nextStart &&

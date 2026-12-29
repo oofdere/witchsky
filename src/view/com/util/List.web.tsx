@@ -27,7 +27,7 @@ import {useIsWithinSplitView} from '#/screens/Messages/components/splitView/cont
 import {useTheme, web} from '#/alf'
 import * as Layout from '#/components/Layout'
 import {useAnalytics} from '#/analytics'
-import {RowStateContext} from './RowState'
+import {type RowState, RowStateContext} from './RowState'
 import {useListVirtualizer} from './useListVirtualizer.web'
 import {useRowsInParts} from './useRowsInParts.web'
 
@@ -196,7 +196,7 @@ function ListImpl<ItemT>(
     [],
   )
 
-  const [rowStates] = useState(() => new Map<string, Map<string, boolean>>())
+  const [rowStates] = useState(() => new Map<string, RowState>())
 
   // --- virtualization ---
   const [isInsideVisibleTree, setIsInsideVisibleTree] = useState(false)
@@ -789,7 +789,7 @@ let Row = function RowImpl<ItemT>({
   onItemSeen: ListProps<ItemT>['onItemSeen']
   registerRowNode: (index: number, node: HTMLElement | null) => void
   observeRow: ((key: string, node: HTMLElement | null) => void) | undefined
-  rowStates: Map<string, Map<string, boolean>>
+  rowStates: Map<string, RowState>
 }): React.ReactNode {
   const rowRef = useRef(null)
   const intersectionTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -872,7 +872,7 @@ let Row = function RowImpl<ItemT>({
   }, [rowKey, observeRow])
 
   const [rowState] = useState(() => {
-    const state = rowStates.get(rowKey) ?? new Map<string, boolean>()
+    const state = rowStates.get(rowKey) ?? (new Map() as RowState)
     rowStates.set(rowKey, state)
     return state
   })
@@ -908,7 +908,7 @@ Row = memo(Row) as <ItemT>(props: {
   onItemSeen: ListProps<ItemT>['onItemSeen']
   registerRowNode: (index: number, node: HTMLElement | null) => void
   observeRow: ((key: string, node: HTMLElement | null) => void) | undefined
-  rowStates: Map<string, Map<string, boolean>>
+  rowStates: Map<string, RowState>
 }) => React.ReactNode
 
 /**
