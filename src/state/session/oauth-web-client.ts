@@ -1,5 +1,6 @@
 import {BrowserOAuthClient} from '@atproto/oauth-client-browser'
 
+import {IS_NISO} from '#/env'
 import {createIdentityResolver} from './identity-resolver'
 import {createOAuthMetadata} from './oauth-config'
 import {getOAuthAudiences} from './oauth-scopes'
@@ -12,6 +13,11 @@ export function getWebOAuthClient(
   const metadata = createOAuthMetadata({
     baseUrl: process.env.EXPO_PUBLIC_OAUTH_BASE_URL || 'https://witchsky.app',
     clientName: process.env.EXPO_PUBLIC_OAUTH_CLIENT_NAME || 'Witchsky',
+    /*
+     * niso shows the sign-in in the system's sheet, which only leads back to the
+     * app by its own scheme. The page gets that address as /auth/callback.
+     */
+    native: IS_NISO,
     ...audiences,
   })
   if (

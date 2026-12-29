@@ -1,4 +1,6 @@
 const mockClient = jest.fn()
+const mockEnv = {IS_NISO: false}
+jest.mock('#/env', () => mockEnv)
 jest.mock('@atproto/oauth-client-browser', () => ({
   BrowserOAuthClient: mockClient,
 }))
@@ -20,6 +22,7 @@ const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
 beforeEach(() => {
   jest.resetModules()
   mockClient.mockClear()
+  mockEnv.IS_NISO = false
   process.env.EXPO_PUBLIC_OAUTH_BASE_URL = 'https://witchsky.app'
 })
 
@@ -54,6 +57,20 @@ it('keeps the prod client identity and SDK storage when AppView routing changes'
     clientMetadata: expect.objectContaining({
       client_id: 'https://witchsky.app/oauth-client-metadata.json',
       scope: `${prodScope} identity:handle`,
+    }),
+    identityResolver: {},
+  })
+})
+
+it('is the native client in niso, whose sheet leads back by the app scheme', () => {
+  mockEnv.IS_NISO = true
+  const {getWebOAuthClient} = loadClient('witchsky.app')
+  getWebOAuthClient()
+  expect(mockClient).toHaveBeenCalledWith({
+    clientMetadata: expect.objectContaining({
+      client_id: 'https://witchsky.app/oauth-client-metadata-native.json',
+      redirect_uris: ['app.witchsky:/auth/callback'],
+      application_type: 'native',
     }),
     identityResolver: {},
   })

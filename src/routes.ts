@@ -8,7 +8,7 @@ type AllNavigatableRoutes = Omit<
 
 const appRouter = new Router<AllNavigatableRoutes>({
   Home: ['/', '/download'],
-  AuthCallback: '/auth/web/callback',
+  AuthCallback: ['/auth/web/callback', '/auth/callback'],
   Search: '/search',
   Atmosphere: '/atmosphere',
   AtmosphereActivityList: '/atmosphere/activity',

@@ -28,7 +28,9 @@ export function consumeOAuthReturnUrl() {
   try {
     const url = new URL(savedUrl, window.location.origin)
     if (url.origin !== window.location.origin) return undefined
-    if (url.pathname === '/auth/web/callback') return undefined
+    if (['/auth/web/callback', '/auth/callback'].includes(url.pathname)) {
+      return undefined
+    }
     return `${url.pathname}${url.search}${url.hash}`
   } catch {
     return undefined
