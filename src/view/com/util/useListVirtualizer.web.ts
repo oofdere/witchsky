@@ -349,10 +349,10 @@ export function useListVirtualizer({
           : (entry.target as HTMLElement).offsetWidth
         if (widthRef.current !== undefined && widthRef.current !== width) {
           /*
-           * Rows wrap differently at a new width, so heights measured at the
-           * old one are wrong. Keep only those cached at this width.
+           * Rows wrap differently at a new width. Until a row is measured
+           * again, its old height is a closer guess than the average of all.
            */
-          next = new Map()
+          next = new Map(heightsRef.current)
           for (const currentKey of keysRef.current) {
             const cached = heightCache.get(currentKey)
             if (cached?.width === width) next.set(currentKey, cached.height)
