@@ -224,7 +224,9 @@ export function MainScrollProvider({children}: {children: React.ReactNode}) {
       } else {
         if (didJustRestoreScroll.get()) {
           didJustRestoreScroll.set(false)
-          // Don't hide/show navbar based on scroll restoratoin.
+          // Don't hide/show navbar based on scroll restoratoin, but never leave
+          // it hidden at the top, where there's nothing left to scroll up.
+          if (offsetY < WEB_HIDE_SHELL_THRESHOLD) setMode(false)
           return
         }
         // On the web, we don't try to follow the drag because we don't know when it ends.
