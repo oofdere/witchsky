@@ -40,6 +40,7 @@ import {PostControls} from '#/components/PostControls'
 import {PostTags} from '#/components/PostTags'
 import {RichText} from '#/components/RichText'
 import {SubtleHover} from '#/components/SubtleHover'
+import {IS_WEB_TOUCH_DEVICE} from '#/env'
 import {PostPoll} from '#/features/pollblue/components/PostPoll'
 import {pollPostParts} from '#/features/pollblue/parse'
 import {app} from '#/lexicons'
@@ -197,12 +198,11 @@ function PostInner({
           style,
         ]}
         onBeforePress={onBeforePress}
-        onPointerEnter={() => {
-          setHover(true)
-        }}
-        onPointerLeave={() => {
-          setHover(false)
-        }}>
+        // SubtleHover shows nothing on touch devices.
+        onPointerEnter={IS_WEB_TOUCH_DEVICE ? undefined : () => setHover(true)}
+        onPointerLeave={
+          IS_WEB_TOUCH_DEVICE ? undefined : () => setHover(false)
+        }>
         <SubtleHover hover={hover} style={userStyle('wsky-post__hover')} />
         {showReplyLine && (
           <View

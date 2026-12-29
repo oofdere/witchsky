@@ -53,7 +53,7 @@ import {PostTags} from '#/components/PostTags'
 import {RichText} from '#/components/RichText'
 import {SubtleHover} from '#/components/SubtleHover'
 import {Features, useAnalytics} from '#/analytics'
-import {IS_NATIVE, IS_WEB} from '#/env'
+import {IS_NATIVE, IS_WEB, IS_WEB_TOUCH_DEVICE} from '#/env'
 import {
   type FeedItem,
   FeedItemProvider,
@@ -383,12 +383,9 @@ let FeedItemInner = ({
           ? 'true'
           : 'false',
       }}
-      onPointerEnter={() => {
-        setHover(true)
-      }}
-      onPointerLeave={() => {
-        setHover(false)
-      }}>
+      // SubtleHover shows nothing on touch devices.
+      onPointerEnter={IS_WEB_TOUCH_DEVICE ? undefined : () => setHover(true)}
+      onPointerLeave={IS_WEB_TOUCH_DEVICE ? undefined : () => setHover(false)}>
       <SubtleHover hover={hover} style={userStyle('wsky-post__hover')} />
       <View
         style={{
