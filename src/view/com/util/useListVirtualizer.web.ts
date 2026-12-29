@@ -261,6 +261,9 @@ export function useListVirtualizer({
           // scroll restoration.
           window.scrollBy({top: delta, behavior: 'instant'})
         }
+        // The user didn't scroll there, so it says nothing about their way.
+        headingRef.current.furthest +=
+          getViewport().scrollPos - viewport.scrollPos
       }
     }
 
@@ -279,83 +282,105 @@ export function useListVirtualizer({
     }
   }, [getViewport, scrollRootRef])
 
-  const recompute = useCallback(() => {
-    const marker = markerRef.current
-    if (!enabledRef.current || !marker || isHidden(marker)) return
-    if (manualAnchoringRef.current === undefined) {
-      manualAnchoringRef.current = !hasNativeScrollAnchoring(marker)
-    }
+  /**
+   * With keepRows the window only grows. A row that was just mounted isn't
+   * measured yet, so dropping it again would move what is on screen, and
+   * correcting that could mount it again, on and on within one render.
+   */
+  const recompute = useCallback(
+    (keepRows = false) => {
+      const marker = markerRef.current
+      if (!enabledRef.current || !marker || isHidden(marker)) return
+      if (manualAnchoringRef.current === undefined) {
+        manualAnchoringRef.current = !hasNativeScrollAnchoring(marker)
+      }
 
-    const currentKeys = keysRef.current
-    const count = currentKeys.length
-    const offsets = getOffsets()
-    const viewport = getViewport()
-    const listTop = marker.getBoundingClientRect().top
-    const viewportHeight = viewport.bottom - viewport.top
-    const viewTop = viewport.top - listTop
-    const viewBottom = viewport.bottom - listTop
+      const currentKeys = keysRef.current
+      const count = currentKeys.length
+      const offsets = getOffsets()
+      const viewport = getViewport()
+      const listTop = marker.getBoundingClientRect().top
+      const viewportHeight = viewport.bottom - viewport.top
+      const viewTop = viewport.top - listTop
+      const viewBottom = viewport.bottom - listTop
 
-    const heading = headingRef.current
-    const {scrollPos} = viewport
-    const turn = viewportHeight * TURN
-    if (scrollPos > heading.furthest + (heading.down ? 0 : turn)) {
-      headingRef.current = {down: true, up: false, furthest: scrollPos}
-    } else if (scrollPos < heading.furthest - (heading.up ? 0 : turn)) {
-      headingRef.current = {down: false, up: true, furthest: scrollPos}
-    }
-    const {down, up} = headingRef.current
-    const minAbove = viewportHeight * (up ? MIN_OVERSCAN_AHEAD : MIN_OVERSCAN)
-    const minBelow = viewportHeight * (down ? MIN_OVERSCAN_AHEAD : MIN_OVERSCAN)
-    const above = viewportHeight * (up ? OVERSCAN_AHEAD : OVERSCAN)
-    const below = viewportHeight * (down ? OVERSCAN_AHEAD : OVERSCAN)
+      const heading = headingRef.current
+      const {scrollPos} = viewport
+      const turn = viewportHeight * TURN
+      if (scrollPos > heading.furthest + (heading.down ? 0 : turn)) {
+        headingRef.current = {down: true, up: false, furthest: scrollPos}
+      } else if (scrollPos < heading.furthest - (heading.up ? 0 : turn)) {
+        headingRef.current = {down: false, up: true, furthest: scrollPos}
+      }
+      const {down, up} = headingRef.current
+      const minAbove = viewportHeight * (up ? MIN_OVERSCAN_AHEAD : MIN_OVERSCAN)
+      const minBelow =
+        viewportHeight * (down ? MIN_OVERSCAN_AHEAD : MIN_OVERSCAN)
+      const above = viewportHeight * (up ? OVERSCAN_AHEAD : OVERSCAN)
+      const below = viewportHeight * (down ? OVERSCAN_AHEAD : OVERSCAN)
 
-    const current = rangeRef.current
-    setRange(prev => {
-      if (prev) {
-        const coveredTop =
-          current.start === 0 ? -Infinity : offsets[current.start]
-        const coveredBottom =
-          current.end === count ? Infinity : offsets[current.end]
+      const current = rangeRef.current
+      setRange(prev => {
+        if (prev) {
+          const coveredTop =
+            current.start === 0 ? -Infinity : offsets[current.start]
+          const coveredBottom =
+            current.end === count ? Infinity : offsets[current.end]
+          if (
+            coveredTop <= viewTop - minAbove &&
+            coveredBottom >= viewBottom + minBelow
+          ) {
+            return prev
+          }
+        }
+        const targetTop = viewTop - above
+        const targetBottom = viewBottom + below
+        let nextStart = 0
+        while (nextStart < count && offsets[nextStart + 1] <= targetTop) {
+          nextStart++
+        }
+        let nextEnd = nextStart
+        while (nextEnd < count && offsets[nextEnd] < targetBottom) {
+          nextEnd++
+        }
         if (
-          coveredTop <= viewTop - minAbove &&
-          coveredBottom >= viewBottom + minBelow
+          prev &&
+          keepRows &&
+          nextStart <= current.end &&
+          nextEnd >= current.start
+        ) {
+          nextStart = Math.min(nextStart, current.start)
+          nextEnd = Math.max(nextEnd, current.end)
+        }
+        // A video in fullscreen or in the floating window ends with its row.
+        const video =
+          document.fullscreenElement ?? document.pictureInPictureElement
+        const videoRow = video
+          ? currentKeys.findIndex(key =>
+              keyToNodeRef.current.get(key)?.contains(video),
+            )
+          : -1
+        if (videoRow !== -1) {
+          nextStart = Math.min(nextStart, videoRow)
+          nextEnd = Math.max(nextEnd, videoRow + 1)
+        }
+        if (
+          prev &&
+          current.start === nextStart &&
+          current.end === nextEnd &&
+          prev.startKey === currentKeys[nextStart]
         ) {
           return prev
         }
-      }
-      const targetTop = viewTop - above
-      const targetBottom = viewBottom + below
-      let nextStart = 0
-      while (nextStart < count && offsets[nextStart + 1] <= targetTop) {
-        nextStart++
-      }
-      let nextEnd = nextStart
-      while (nextEnd < count && offsets[nextEnd] < targetBottom) {
-        nextEnd++
-      }
-      // A video in fullscreen or in the floating window ends with its row.
-      const video =
-        document.fullscreenElement ?? document.pictureInPictureElement
-      const videoRow = video
-        ? currentKeys.findIndex(key =>
-            keyToNodeRef.current.get(key)?.contains(video),
-          )
-        : -1
-      if (videoRow !== -1) {
-        nextStart = Math.min(nextStart, videoRow)
-        nextEnd = Math.max(nextEnd, videoRow + 1)
-      }
-      if (
-        prev &&
-        current.start === nextStart &&
-        current.end === nextEnd &&
-        prev.startKey === currentKeys[nextStart]
-      ) {
-        return prev
-      }
-      return {start: nextStart, end: nextEnd, startKey: currentKeys[nextStart]}
-    })
-  }, [getOffsets, getViewport])
+        return {
+          start: nextStart,
+          end: nextEnd,
+          startKey: currentKeys[nextStart],
+        }
+      })
+    },
+    [getOffsets, getViewport],
+  )
 
   const scheduleRecompute = useCallback(() => {
     if (recomputeFrameRef.current != null) return
@@ -486,7 +511,7 @@ export function useListVirtualizer({
   useLayoutEffect(() => {
     if (!enabled) return
     maintainAnchor()
-    recompute()
+    recompute(true)
   })
 
   useEffect(() => {
