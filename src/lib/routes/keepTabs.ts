@@ -8,8 +8,8 @@ import {
 
 /**
  * How many tabs stay mounted behind the one in front, besides the one at the
- * bottom. Each takes about ten megabytes in niso. The tab that was left longest
- * ago goes first.
+ * bottom. Each takes about ten megabytes. The tab that was left longest ago
+ * goes first.
  */
 export const MAX_KEPT_TABS = 2
 
