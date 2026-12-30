@@ -71,7 +71,7 @@ describe('keepTabs', () => {
 
     const home = run(tabs, back)
     expect(open(home)).toEqual(['Home'])
-    expect(kept(home)).toEqual(['Profile', 'Search', 'Notifications'])
+    expect(kept(home)).toEqual(['Profile', 'Search'])
     expect(router.getStateForAction(home, back, options)).toBeNull()
   })
 

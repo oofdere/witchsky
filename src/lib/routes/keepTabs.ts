@@ -7,10 +7,11 @@ import {
 } from '@react-navigation/native'
 
 /**
- * How many tabs stay mounted while another one is in front. Each takes several
- * megabytes, so the one that was left longest ago goes first.
+ * How many tabs stay mounted while another one is in front, Home not counted if
+ * it is at the bottom. Each takes some ten megabytes in niso, so of three only
+ * the two left last stay.
  */
-export const MAX_KEPT_TABS = 3
+export const MAX_KEPT_TABS = 2
 
 const TAB_ROUTES = ['Home', 'Search', 'Messages', 'Notifications', 'Profile']
 const TAB_KEY_PREFIX = 'tab:'
