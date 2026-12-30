@@ -28,6 +28,7 @@ import {
   shouldShowProfileCountsMetric,
 } from '#/lib/metrics-display'
 import {getTabState, TabState} from '#/lib/routes/helpers'
+import {getProfileLinkName} from '#/lib/routes/links'
 import {
   getTabNavigationAction,
   getTabResetAction,
@@ -293,7 +294,8 @@ let DrawerContent = ({}: React.PropsWithoutRef<{}>): React.ReactNode => {
       const state: NavigationState = navigation.getState()
       setDrawerOpen(false)
       if (IS_WEB) {
-        navigation.dispatch(getTabNavigationAction(tab, currentAccount?.handle))
+        const profileName = currentAccount && getProfileLinkName(currentAccount)
+        navigation.dispatch(getTabNavigationAction(tab, profileName))
       } else {
         const tabState = getTabState(state, tab)
         if (tabState === TabState.InsideAtRoot) {

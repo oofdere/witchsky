@@ -415,7 +415,7 @@ const NavItem: React.FC<{
     <Link
       href={href}
       style={[styles.ctrl, {paddingBottom: 13}, userStyle('wsky-nav__item')]}
-      navigationAction={isOnDifferentProfile ? 'push' : 'navigate'}
+      navigationAction="navigate"
       dataSet={{
         wskyActive: isActive ? 'true' : 'false',
         wskyNavItem: navItem,

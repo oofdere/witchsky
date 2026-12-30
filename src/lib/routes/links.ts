@@ -4,6 +4,12 @@ import {profileIdentifier} from '#/lib/strings/handles'
 import * as persisted from '#/state/persisted'
 import {type app} from '#/lexicons'
 
+/** The name of a profile in links to it. */
+export function getProfileLinkName(info: {did: string; handle: string}) {
+  const useHandle = persisted.get('useHandleInLinks') ?? false
+  return useHandle ? profileIdentifier(info) : info.did
+}
+
 export function makeProfileLink(
   info: {
     did: string
@@ -11,9 +17,7 @@ export function makeProfileLink(
   },
   ...segments: string[]
 ) {
-  const useHandle = persisted.get('useHandleInLinks') ?? false
-  const identifier = useHandle ? profileIdentifier(info) : info.did
-  return [`/profile`, identifier, ...segments].join('/')
+  return [`/profile`, getProfileLinkName(info), ...segments].join('/')
 }
 
 export function makeCustomFeedLink(
