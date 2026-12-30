@@ -242,6 +242,7 @@ export function Inner({
       <View
         role="dialog"
         aria-role="dialog"
+        aria-modal
         aria-label={label}
         aria-labelledby={accessibilityLabelledBy}
         aria-describedby={accessibilityDescribedBy}
