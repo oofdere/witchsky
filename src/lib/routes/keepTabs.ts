@@ -7,9 +7,9 @@ import {
 } from '@react-navigation/native'
 
 /**
- * How many tabs stay mounted while another one is in front, Home not counted if
- * it is at the bottom. Each takes some ten megabytes in niso, so of three only
- * the two left last stay.
+ * How many tabs stay mounted behind the one in front, besides the one at the
+ * bottom. Each takes about ten megabytes in niso. The tab that was left longest
+ * ago goes first.
  */
 export const MAX_KEPT_TABS = 2
 
