@@ -118,6 +118,18 @@ test('goes back one page from the app with something open', async () => {
   expect(location.pathname).toBe('/first')
 })
 
+test('closes what was open before the page got its id', async () => {
+  history.pushState(null, '', '/start')
+  await show(['composer'])
+  history.replaceState({id: 'start'}, '', '/start')
+  await back()
+  expect(closed).toEqual(['composer'])
+  expect(onPop).not.toHaveBeenCalled()
+  expect(history.state).toEqual({id: 'start'})
+  await back()
+  expect(location.pathname).toBe('/page')
+})
+
 test('keeps what the page did to its own entry', async () => {
   await show(['menu'])
   history.replaceState({id: 'page'}, '', '/page?tab=2')

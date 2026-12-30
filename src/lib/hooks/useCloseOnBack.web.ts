@@ -143,11 +143,12 @@ history.replaceState = (...args) => {
   if (isOnGuard()) {
     const [data, unused, url] = args
     replaceState({...data, isGuard: true}, unused, url)
+    // Until the page's own entry gets this, it has its old id, so pageId stays.
     missedReplace = args
   } else {
     replaceState(...args)
+    pageId = getPageId()
   }
-  pageId = getPageId()
 }
 
 history.go = (by = 0) => {
