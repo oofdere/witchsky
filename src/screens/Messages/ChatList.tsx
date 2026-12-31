@@ -394,8 +394,9 @@ export function ChatList({
     return listenSoftReset(() => void onSoftReset())
   }, [onSoftReset, isScreenFocused])
 
+  let empty
   if (conversations.length === 0) {
-    const empty = (
+    empty = (
       <Layout.Center style={web({minHeight: '100%'})}>
         {isLoading ? (
           <ChatListSkeleton />
@@ -471,19 +472,7 @@ export function ChatList({
         )}
       </Layout.Center>
     )
-    if (IS_NATIVE) return empty
-    return (
-      <List
-        data={conversations}
-        renderItem={renderItem}
-        keyExtractor={keyExtractor}
-        refreshing={isPTRing}
-        onRefresh={() => void onRefresh()}
-        ListEmptyComponent={empty}
-        desktopFixedHeight
-        sideBorders={false}
-      />
-    )
+    if (IS_NATIVE || isWithinSplitView) return empty
   }
 
   return (
@@ -494,20 +483,23 @@ export function ChatList({
       keyExtractor={keyExtractor}
       refreshing={isPTRing}
       onRefresh={() => void onRefresh()}
-      onEndReached={() => void onEndReached()}
+      ListEmptyComponent={empty}
+      onEndReached={empty ? undefined : () => void onEndReached()}
       ListHeaderComponent={
-        chatStatus?.chatDisabled ? (
+        !empty && chatStatus?.chatDisabled ? (
           <ChatDisabled shape="banner" style={[isWithinSplitView && a.mb_sm]} />
         ) : undefined
       }
       ListFooterComponent={
-        <ListFooter
-          isFetchingNextPage={isFetchingNextPage}
-          error={cleanError(error)}
-          onRetry={fetchNextPage}
-          style={{borderColor: 'transparent'}}
-          hasNextPage={hasNextPage}
-        />
+        empty ? undefined : (
+          <ListFooter
+            isFetchingNextPage={isFetchingNextPage}
+            error={cleanError(error)}
+            onRetry={fetchNextPage}
+            style={{borderColor: 'transparent'}}
+            hasNextPage={hasNextPage}
+          />
+        )
       }
       onEndReachedThreshold={IS_NATIVE ? 1.5 : 0}
       onContentSizeChange={onContentSizeChange}

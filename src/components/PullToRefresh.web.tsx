@@ -12,14 +12,15 @@ const SPIN = `@keyframes list-refresh {
 }`
 
 let windowLists = 0
-let previousOverscroll = ''
+let restoreOverscroll: () => void
 
-function ownsTouch(target: Element, list: HTMLElement) {
+function ownsTouch(target: Element, surface: HTMLElement, list: HTMLElement) {
   for (
     let el: Element | null = target;
-    el && el !== list;
+    el && el !== surface;
     el = el.parentElement
   ) {
+    if (el === list) continue
     if (
       el.matches(
         'input, textarea, [contenteditable=true], [role=dialog], [data-refresh-list]',
@@ -27,14 +28,11 @@ function ownsTouch(target: Element, list: HTMLElement) {
     ) {
       return false
     }
-    if (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth) {
-      const style = getComputedStyle(el)
-      if (
-        (el.scrollHeight > el.clientHeight &&
-          /auto|scroll/.test(style.overflowY)) ||
-        (el.scrollWidth > el.clientWidth && /auto|scroll/.test(style.overflowX))
-      )
-        return false
+    if (
+      el.scrollHeight > el.clientHeight &&
+      /auto|scroll/.test(getComputedStyle(el).overflowY)
+    ) {
+      return false
     }
   }
   return true
@@ -55,22 +53,35 @@ export function PullToRefresh({
   const indicator = useRef<HTMLDivElement>(null)
   const icon = useRef<SVGSVGElement>(null)
   const finish = useRef<(() => void) | null>(null)
+  const timedOut = useRef(false)
   const refresh = useEffectEvent(onRefresh)
-  const isRefreshing = useEffectEvent(() => refreshing)
+  const isRefreshing = useEffectEvent(() => refreshing && !timedOut.current)
 
   useEffect(() => {
-    if (!refreshing) finish.current?.()
+    if (!refreshing) {
+      timedOut.current = false
+      finish.current?.()
+    }
   }, [refreshing])
 
   useEffect(() => {
     const list = listRef.current!
+    const surface = scrollsWindow
+      ? (list.closest<HTMLElement>('.wsky-screen') ?? list)
+      : list
     const badge = indicator.current!
     const arrow = icon.current!
-    const root = document.documentElement
     list.setAttribute('data-refresh-list', '')
     if (scrollsWindow && windowLists++ === 0) {
-      previousOverscroll = root.style.overscrollBehaviorY
-      root.style.overscrollBehaviorY = 'none'
+      const {documentElement, body} = document
+      const rootValue = documentElement.style.overscrollBehaviorY
+      const bodyValue = body.style.overscrollBehaviorY
+      documentElement.style.overscrollBehaviorY = 'none'
+      body.style.overscrollBehaviorY = 'none'
+      restoreOverscroll = () => {
+        documentElement.style.overscrollBehaviorY = rootValue
+        body.style.overscrollBehaviorY = bodyValue
+      }
     }
     let start: Touch | undefined
     let pulling = false
@@ -87,7 +98,7 @@ export function PullToRefresh({
     }
 
     function cancel() {
-      list.removeEventListener('touchmove', move)
+      surface.removeEventListener('touchmove', move)
       start = undefined
       if (pulling) hide()
       pulling = armed = false
@@ -103,11 +114,11 @@ export function PullToRefresh({
         (window.visualViewport?.scale ?? 1) > 1 ||
         e.touches[0].clientX < EDGE ||
         e.touches[0].clientX > window.innerWidth - EDGE ||
-        !ownsTouch(e.target as Element, list)
+        !ownsTouch(e.target as Element, surface, list)
       )
         return
       start = e.touches[0]
-      list.addEventListener('touchmove', move, {passive: false})
+      surface.addEventListener('touchmove', move, {passive: false})
     }
 
     function move(e: TouchEvent) {
@@ -117,7 +128,7 @@ export function PullToRefresh({
       const dy = finger.clientY - start.clientY
       if (!pulling) {
         const dx = Math.abs(finger.clientX - start.clientX)
-        if (Math.max(dx, Math.abs(dy)) <= 10) return
+        if (Math.max(dx, Math.abs(dy)) < 10) return
         if (dy <= dx || !atTop() || isRefreshing()) return cancel()
         pulling = true
         badge.style.transition = 'none'
@@ -140,22 +151,25 @@ export function PullToRefresh({
       badge.style.transform = 'translateY(56px)'
       arrow.style.animation = 'list-refresh 800ms linear infinite'
       finish.current = hide
-      timeout = window.setTimeout(hide, 15000)
+      timeout = window.setTimeout(() => {
+        timedOut.current = true
+        hide()
+      }, 15000)
       refresh()
     }
 
-    list.addEventListener('touchstart', down, {passive: true})
-    list.addEventListener('touchend', up, {passive: true})
-    list.addEventListener('touchcancel', cancel, {passive: true})
+    surface.addEventListener('touchstart', down, {passive: true})
+    surface.addEventListener('touchend', up, {passive: true})
+    surface.addEventListener('touchcancel', cancel, {passive: true})
     return () => {
       cancel()
       hide()
-      list.removeEventListener('touchstart', down)
-      list.removeEventListener('touchend', up)
-      list.removeEventListener('touchcancel', cancel)
+      surface.removeEventListener('touchstart', down)
+      surface.removeEventListener('touchend', up)
+      surface.removeEventListener('touchcancel', cancel)
       list.removeAttribute('data-refresh-list')
       if (scrollsWindow && --windowLists === 0) {
-        root.style.overscrollBehaviorY = previousOverscroll
+        restoreOverscroll()
       }
     }
   }, [listRef, scrollsWindow])
