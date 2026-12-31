@@ -26,6 +26,7 @@ import {addStyle} from '#/lib/styles'
 import {useIsWithinSplitView} from '#/screens/Messages/components/splitView/context'
 import {useTheme, web} from '#/alf'
 import * as Layout from '#/components/Layout'
+import {PullToRefresh} from '#/components/PullToRefresh.web'
 import {useAnalytics} from '#/analytics'
 import {type RowState, RowStateContext} from './RowState'
 import {useListVirtualizer} from './useListVirtualizer.web'
@@ -98,12 +99,12 @@ function ListImpl<ItemT>(
     desktopFixedHeight,
     headerOffset,
     keyExtractor,
-    refreshing: _unsupportedRefreshing,
+    refreshing,
     onStartReached,
     onStartReachedThreshold = 2,
     onEndReached,
     onEndReachedThreshold = 2,
-    onRefresh: _unsupportedOnRefresh,
+    onRefresh,
     onScrolledDownChange,
     onScrollOffsetChange,
     onContentSizeChange,
@@ -389,12 +390,23 @@ function ListImpl<ItemT>(
             scrollbarColor: `${t.palette.contrast_100} transparent`,
           }),
         style,
+        disableFullWindowScroll &&
+          onRefresh &&
+          web({overscrollBehaviorY: 'none'}),
         disableFullWindowScroll && {
           flex: 1,
           overflowY: isWithinSplitView ? 'auto' : 'scroll',
         },
       ]}
       ref={nativeRef as unknown as React.Ref<React.ComponentRef<typeof View>>}>
+      {onRefresh && isInsideVisibleTree && (
+        <PullToRefresh
+          listRef={nativeRef}
+          scrollsWindow={!disableFullWindowScroll}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      )}
       <Visibility
         onVisibleChange={isVisible => {
           setIsInsideVisibleTree(isVisible)

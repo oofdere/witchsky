@@ -395,7 +395,7 @@ export function ChatList({
   }, [onSoftReset, isScreenFocused])
 
   if (conversations.length === 0) {
-    return (
+    const empty = (
       <Layout.Center style={web({minHeight: '100%'})}>
         {isLoading ? (
           <ChatListSkeleton />
@@ -470,6 +470,19 @@ export function ChatList({
           </>
         )}
       </Layout.Center>
+    )
+    if (IS_NATIVE) return empty
+    return (
+      <List
+        data={conversations}
+        renderItem={renderItem}
+        keyExtractor={keyExtractor}
+        refreshing={isPTRing}
+        onRefresh={() => void onRefresh()}
+        ListEmptyComponent={empty}
+        desktopFixedHeight
+        sideBorders={false}
+      />
     )
   }
 
