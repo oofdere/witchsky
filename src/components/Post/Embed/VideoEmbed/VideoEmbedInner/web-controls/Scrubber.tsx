@@ -161,6 +161,7 @@ export function Scrubber({
           alignItems: 'center',
           position: 'relative',
           cursor: scrubberActive ? 'grabbing' : 'grab',
+          touchAction: 'none',
           padding: '4px 0',
         }}
         onPointerDown={onPointerDown}

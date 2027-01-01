@@ -106,7 +106,7 @@ export function useSwipeBetweenPages({
       finishSettling?.()
       finger = undefined
       if (e.pointerType !== 'touch' || !e.isPrimary || isZoomedIn()) return
-      if (scrollsSideways(e.target as HTMLElement, pages)) return
+      if (keepsFinger(e.target as HTMLElement, pages)) return
       finger = {id: e.pointerId, x: e.clientX, y: e.clientY}
       touched = {x: e.clientX, time: e.timeStamp}
       samples = [touched]
@@ -240,15 +240,18 @@ function getVelocity(samples: Sample[], touched: Sample, now: number) {
     : 0
 }
 
-function scrollsSideways(from: HTMLElement, until: HTMLElement) {
+/** Whether the finger is on something that it scrolls or drags sideways. */
+function keepsFinger(from: HTMLElement, until: HTMLElement) {
   for (
     let node: HTMLElement | null = from;
     node && node !== until;
     node = node.parentElement
   ) {
+    const {touchAction, overflowX} = getComputedStyle(node)
+    if (touchAction === 'none') return true
     if (
       node.scrollWidth > node.clientWidth + 1 &&
-      /auto|scroll/.test(getComputedStyle(node).overflowX)
+      /auto|scroll/.test(overflowX)
     ) {
       return true
     }
